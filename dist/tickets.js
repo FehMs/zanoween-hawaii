@@ -34,19 +34,22 @@
     .then(r=>r.ok?r.json():{}).then(value=>{
       config=value;
       if(config.lots?.length){
+        const currentLot=config.lots.find(lot=>lot.products.some(product=>product.enabled))?.lot;
         for(const card of document.querySelectorAll('[data-lot]')){
           const lot=Number(card.dataset.lot),data=config.lots.find(l=>l.lot===lot),enabled=data?.products.some(p=>p.enabled);
+          const isCurrent=config.checkoutEnabled&&lot===currentLot;
+          card.classList.toggle('ticket-card-featured',Boolean(isCurrent));
           const button=card.querySelector('[data-open-checkout]');button.disabled=!enabled;button.textContent=enabled?'Selecionar ingresso':'Indisponível';
-          const badge=card.querySelector('.ticket-badge');if(badge)badge.textContent=enabled?'Disponível':'Vendas pausadas';
+          button.classList.toggle('ticket-action-primary',Boolean(isCurrent));
+          card.querySelector('.ticket-badge').hidden=!isCurrent;
           for(const row of card.querySelectorAll('.ticket-prices p')){const gender=row.querySelector('span').textContent==='Mulher'?'mulher':'homem',product=data?.products.find(p=>p.gender===gender);if(product)row.querySelector('strong').textContent=money.format(product.priceCents/100);}
         }
-        selectedLot=config.lots.find(l=>l.products.some(p=>p.enabled))?.lot||1;
+        selectedLot=currentLot||1;
       }
       if(config.checkoutEnabled){
         for(const product of config.products||[])prices[product.gender]=product.priceCents/100;
         for(const radio of form.elements.gender){radio.disabled=!(config.products||[]).some(p=>p.gender===radio.value);radio.nextElementSibling.querySelector('strong').textContent=money.format(prices[radio.value]);}
         byId('tickets-availability').textContent='Ingressos disponíveis. Pagamento via Pix.';
-        document.querySelector('.ticket-badge').textContent='Lote atual';
       }
       selectLot(selectedLot);
       showForm();

@@ -109,19 +109,17 @@
       </header>
 
       <div class="tickets-grid">
-        <article data-lot="1" class="ticket-card ticket-card-featured" aria-labelledby="lot-one">
-          <span class="ticket-badge">Abertura em breve</span>
+        <article data-lot="1" class="ticket-card" aria-labelledby="lot-one">
+          <span class="ticket-badge" hidden>Lote atual</span>
           <h3 id="lot-one">1º lote</h3>
           <div class="ticket-prices"><p><span>Mulher</span><strong>R$ 45,00</strong></p><p><span>Homem</span><strong>R$ 50,00</strong></p></div>
           <p class="ticket-detail">A primeira chance de garantir seu lugar.</p>
           <div class="ticket-perforation" aria-hidden="true"></div>
-          <button class="ticket-action ticket-action-primary" type="button" data-open-checkout aria-haspopup="dialog" aria-controls="ticket-checkout">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 6 6-3 3a3 3 0 0 0-4 4l-3 3-6-6 3-3a3 3 0 0 0 4-4l3-3Z"/><path d="m13 8 1 1m2 2 1 1"/></svg>
-            Selecionar ingresso
-          </button>
+          <button class="ticket-action" type="button" data-open-checkout aria-haspopup="dialog" aria-controls="ticket-checkout" disabled>Em breve</button>
         </article>
 
         <article data-lot="2" class="ticket-card" aria-labelledby="lot-two">
+          <span class="ticket-badge" hidden>Lote atual</span>
           <h3 id="lot-two">2º lote</h3>
           <div class="ticket-prices"><p><span>Mulher</span><strong>R$ 50,00</strong></p><p><span>Homem</span><strong>R$ 55,00</strong></p></div>
           <p class="ticket-detail">Mais uma chance de viver essa edição.</p>
@@ -130,6 +128,7 @@
         </article>
 
         <article data-lot="3" class="ticket-card" aria-labelledby="lot-three">
+          <span class="ticket-badge" hidden>Lote atual</span>
           <h3 id="lot-three">3º lote</h3>
           <div class="ticket-prices"><p><span>Mulher</span><strong>R$ 55,00</strong></p><p><span>Homem</span><strong>R$ 60,00</strong></p></div>
           <p class="ticket-detail">A última chamada para o Hawaii.</p>

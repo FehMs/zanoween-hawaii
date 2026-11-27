@@ -5,7 +5,15 @@ const {randomUUID}=require('node:crypto');
 function ui(config,storage=new Map()){
   const node=()=>({hidden:false,disabled:false,required:false,value:'',checked:false,textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;},setAttribute(){},removeAttribute(){},select(){}});
   const ids={};for(const id of ['ticket-checkout','checkout-form','checkout-result','checkout-payment','checkout-total','checkout-category','checkout-title','checkout-spinner','checkout-success-icon','checkout-preview','tickets-availability','pix-details','paid-ticket','checkout-payment-status','pix-code','pix-image','payment-message','ticket-email-status','new-purchase','refresh-payment','copy-pix'])ids[id]=node();
-  const form=ids['checkout-form'],dialog=ids['ticket-checkout'],submit=node(),close=node(),footnote=node(),badge=node(),opener=node();
+  const form=ids['checkout-form'],dialog=ids['ticket-checkout'],submit=node(),close=node(),footnote=node(),opener=node();
+  const classList=()=>{
+    const classes=new Set();
+    return {toggle(name,enabled){if(enabled)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)};
+  };
+  const cards=[1,2,3].map(lot=>{
+    const badge={...node(),hidden:true},button={...node(),classList:classList()};
+    return {badge,button,dataset:{lot:String(lot)},classList:classList(),querySelector:selector=>selector==='.ticket-badge'?badge:button,querySelectorAll:()=>[]};
+  });
   const female={...node(),value:'mulher',nextElementSibling:{querySelector:()=>node()}},male={...node(),value:'homem',nextElementSibling:{querySelector:()=>node()}};
   const gender=[female,male];gender.value='mulher';
   const fullName={...node(),value:'Pessoa Teste'},email={...node(),value:'test@example.com'},phone=node(),ack={...node(),checked:true},partnerCode=node();
@@ -18,10 +26,23 @@ function ui(config,storage=new Map()){
     const data=JSON.parse(options.body);requests.push({url,data,headers:options.headers});
     return {ok:true,json:async()=>({id:data.requestId||data.id,status:state,priceCents:4500,pixCode:state==='pending'?'PIX-CODE':null,pixImage:null,ticketCode:state==='paid'?'TICKET-UNIQUE':null,emailStatus})};
   };
-  const document={hidden:false,getElementById:id=>ids[id],querySelector:()=>badge,querySelectorAll:selector=>selector==='[data-lot]'?[]:[opener],addEventListener(){}};
+  const document={hidden:false,getElementById:id=>ids[id],querySelectorAll:selector=>selector==='[data-lot]'?cards:[opener],addEventListener(){}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dist/tickets.js'),'utf8'),{document,fetch,Intl,AbortSignal,crypto:{randomUUID},sessionStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},setTimeout(fn){const id=++timerId;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),navigator:{clipboard:{writeText:async()=>{}}}});
-  return {ids,submit,opener,form,requests,storage,footnote,timers,complete:()=>{state='paid';},emailStatus:value=>{emailStatus=value;},settle:()=>new Promise(resolve=>setImmediate(resolve)),async tick(){const [id,fn]=[...timers][0]||[];assert.ok(fn);timers.delete(id);await fn();}};
+  return {ids,submit,opener,form,requests,storage,footnote,timers,cards,complete:()=>{state='paid';},emailStatus:value=>{emailStatus=value;},settle:()=>new Promise(resolve=>setImmediate(resolve)),async tick(){const [id,fn]=[...timers][0]||[];assert.ok(fn);timers.delete(id);await fn();}};
 }
+test('only the current available lot gets the badge and orange border',async()=>{
+  for(const currentLot of [2,undefined]){
+    const lots=[1,2,3].map(lot=>({lot,products:[{gender:'mulher',priceCents:5000,enabled:lot===currentLot}]}));
+    const app=ui({checkoutEnabled:currentLot!==undefined,lots});
+    await app.settle();
+    for(const card of app.cards){
+      const featured=Number(card.dataset.lot)===currentLot;
+      assert.equal(card.classList.contains('ticket-card-featured'),featured);
+      assert.equal(card.badge.hidden,!featured);
+      assert.equal(card.button.disabled,!featured);
+    }
+  }
+});
 test('checkout UI generates Pix, resumes a saved order and displays paid ticket',async()=>{
   const app=ui({checkoutEnabled:true,products:[{gender:'mulher',priceCents:4500},{gender:'homem',priceCents:5000}]});
   await app.settle();assert.equal(app.submit.textContent,'Gerar Pix');
