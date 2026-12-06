@@ -46,12 +46,12 @@ Importe a pasta do projeto com `api/` e `vercel.json`, Framework Other, sem buil
 Na aplicação Zanoween do Mercado Pago, ambiente Produção, configure:
 
 ```text
-https://zanoween-hawaii.vercel.app/api/mercado-pago-webhook
+https://www.zanoween.com.br/api/mercado-pago-webhook
 ```
 
 Selecione **Order (Mercado Pago)** e copie a assinatura secreta para `MERCADO_PAGO_WEBHOOK_SECRET`. A rota deve estar acessível sem login de preview. Notificações sem assinatura válida recebem 401. O corpo da notificação não aprova o pagamento: o servidor consulta a order pelo próprio Access Token.
 
-Confira o recebimento pelo painel Mercado Pago usando uma order da integração. A consulta pelo localhost não substitui essa validação no domínio publicado.
+Na aba Webhooks de produção do Mercado Pago, confira se um evento `order.processed` da integração recebeu HTTP 200 na URL acima. Use a URL com `www` para evitar redirecionamento. Se a entrega falhar, confira o código HTTP no histórico e os registros `payment_webhook_invalid_signature` ou `payment_webhook_failed` nos logs da Vercel.
 
 ## Abrir vendas
 
@@ -67,7 +67,11 @@ Confira o recebimento pelo painel Mercado Pago usando uma order da integração.
 
 A aprovação, um único ingresso e a fila de e-mail são registrados na mesma transação. O checkout acompanha pagamento e envio automaticamente e mostra o código mesmo se o e-mail atrasar. O ingresso usa código textual de uso único; o QR Code mostrado no pagamento é o Pix.
 
-Webhooks e consultas da compra tentam enviar o e-mail imediatamente. `api/payment-jobs` concilia pedidos e retoma envios, com acesso protegido por `Authorization: Bearer <CRON_SECRET>`. O `vercel.json` mantém uma execução diária de recuperação. Para recuperação em poucos minutos e liberação rápida de estoque pendente, use um agendador autorizado a cada cinco minutos ou ajuste a frequência conforme seu plano Vercel. A rotina processa um lote limitado por execução e exclui registros históricos de simulação.
+Webhooks e consultas da compra tentam enviar o e-mail imediatamente. `/api/payment-jobs` concilia pedidos e retoma envios, com acesso protegido por `Authorization: Bearer <CRON_SECRET>`. Com `CHECKOUT_ENABLED=false`, a rotina continua conciliando os Pix com order no Mercado Pago e enviando os e-mails pendentes.
+
+O workflow **Conciliar pagamentos** do GitHub Actions é agendado a cada cinco minutos. Nas configurações do repositório, cadastre `ZANOWEEN_PAYMENT_JOBS_CRON_SECRET` em **Secrets and variables → Actions**, com o mesmo valor de `CRON_SECRET` da Vercel. Execute o workflow manualmente para validar a integração. O `vercel.json` mantém a execução diária de recuperação. O GitHub pode atrasar execuções em períodos de alta demanda.
+
+A rotina verifica até dez pedidos por rodada, do menos recentemente consultado ao mais recente, e retoma até cinco e-mails. Uma falha em um pedido é registrada nos logs da Vercel com os identificadores e o código HTTP quando disponível. Consulte o resumo no GitHub Actions para ver quantos pedidos foram confirmados e se houve falhas.
 
 Monitore no Supabase pedidos pendentes antigos e a fila `email_outbox` com falhas. Após dez tentativas, revise a causa antes de reativar o envio. A chave de idempotência do Resend tem retenção limitada: não há promessa de exatamente uma entrega após interrupções muito longas. Falha de e-mail nunca deve desfazer um pagamento aprovado.
 

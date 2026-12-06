@@ -1,0 +1,31 @@
+name: Conciliar pagamentos
+
+on:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: zanoween-payment-jobs
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verificar Pix pendentes e fila de e-mails
+        env:
+          PAYMENT_JOBS_SECRET: ${{ secrets.ZANOWEEN_PAYMENT_JOBS_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$PAYMENT_JOBS_SECRET" ]]; then
+            printf '%s\n' 'Configure ZANOWEEN_PAYMENT_JOBS_CRON_SECRET nos segredos do repositório.'
+            exit 1
+          fi
+          response=$(printf 'header = "Authorization: Bearer %s"\n' "$PAYMENT_JOBS_SECRET" |
+            curl --config - --silent --show-error --fail --max-time 65 https://www.zanoween.com.br/api/payment-jobs)
+          printf '%s\n' "$response"
+          jq -e '.failed == 0 and .emailFailures == 0' <<< "$response" > /dev/null

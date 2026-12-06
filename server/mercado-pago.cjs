@@ -12,6 +12,7 @@ function createMercadoPago({env=process.env,fetchImpl=globalThis.fetch}={}) {
     if(!response.ok) {
       const error=new Error(response.status===429?'O Mercado Pago está ocupado. Aguarde e tente novamente.':'O Mercado Pago não concluiu a operação. Tente novamente com a mesma compra.');
       error.httpStatus=response.status===429?429:502;
+      error.providerHttpStatus=response.status;
       error.definitive=[400,401,403,422].includes(response.status);
       throw error;
     }
@@ -19,7 +20,10 @@ function createMercadoPago({env=process.env,fetchImpl=globalThis.fetch}={}) {
   }
   return {
     async account() {
-      if(!identity) {identity=await request('/users/me');if(identity.site_id!=='MLB')fail(503,'A conta de recebimento precisa ser brasileira.');}
+      identity ||= request('/users/me').then(account=>{
+        if(account.site_id!=='MLB')fail(503,'A conta de recebimento precisa ser brasileira.');
+        return account;
+      }).catch(error=>{identity=undefined;throw error;});
       return identity;
     },
     async create(order) {

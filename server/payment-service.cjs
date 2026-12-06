@@ -4,14 +4,14 @@ const {verifyOrder}=require('./mercado-pago.cjs');
 const {deliverPurchaseEmail}=require('./fulfillment.cjs');
 function paymentService({db,mp,env=process.env,fetchImpl=globalThis.fetch}) {
   async function lookup(id) {return (await db.request(`orders?id=eq.${id}&select=*`))[0];}
-  async function sync(local,remote) {
+  async function sync(local,remote,{sendEmail=true}={}) {
     if(local.is_test)fail(404,'Compra não encontrada.');
     remote ||= await mp.get(local.provider_order_id);
     const verified=verifyOrder(remote,local,await mp.account(),env);
     const pix=remote.transactions?.payments?.[0]?.payment_method||{};
     await db.request(`orders?id=eq.${local.id}`,{method:'PATCH',body:{provider_order_id:remote.id,pix_code:pix.qr_code||local.pix_code||null,pix_image:pix.qr_code_base64||local.pix_image||null}});
     await db.request('rpc/apply_verified_payment',{method:'POST',body:{p_id:local.id,p_provider_order:remote.id,p_payment_id:verified.paymentId,p_status:verified.status,p_provider_status:verified.providerStatus}});
-    if(verified.status==='paid'&&env.MERCADO_PAGO_ENVIRONMENT==='production') {
+    if(sendEmail&&verified.status==='paid'&&env.MERCADO_PAGO_ENVIRONMENT==='production') {
       // Email failure never rolls back an approved purchase or prevents displaying its code.
       try{await deliverPurchaseEmail(local.id,{db,env,fetchImpl});}catch{}
     }
@@ -27,7 +27,7 @@ function paymentService({db,mp,env=process.env,fetchImpl=globalThis.fetch}) {
     }
     return result;
   }
-  async function reconcile(local) {
+  async function reconcile(local,options) {
     if(!local.provider_order_id && local.status==='pending') {
       // Keep the reservation on ambiguous API failures: an order may already exist.
       // Repeating this call uses the original provider idempotency key.
@@ -36,7 +36,7 @@ function paymentService({db,mp,env=process.env,fetchImpl=globalThis.fetch}) {
       await db.request(`orders?id=eq.${local.id}`,{method:'PATCH',body:{provider_order_id:created.id}});
       local.provider_order_id=created.id;
     }
-    return local.provider_order_id?sync(local):local;
+    return local.provider_order_id?sync(local,undefined,options):local;
   }
   return {
     lookup,sync,view,reconcile,

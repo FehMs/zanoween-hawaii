@@ -2,10 +2,17 @@
 const {createSupabase}=require('./supabase.cjs');
 const {createMercadoPago,validSignature}=require('./mercado-pago.cjs');
 const {paymentService}=require('./payment-service.cjs');
-const {deliverPurchaseEmail}=require('./fulfillment.cjs');
+const {logPaymentFailure,runPaymentJobs}=require('./payment-jobs.cjs');
 const common=require('./checkout-common.cjs');
-function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch}={}) {
-  const deps=()=>{db ||= createSupabase({env,fetchImpl});mp ||= createMercadoPago({env,fetchImpl});return {db,mp,env,fetchImpl};};
+function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch,logger=console}={}) {
+  const buildDeps=requestFetch=>({
+    db:db || createSupabase({env,fetchImpl:requestFetch}),
+    mp:mp || createMercadoPago({env,fetchImpl:requestFetch}),
+    env,
+    fetchImpl:requestFetch
+  });
+  let sharedDeps;
+  const deps=()=>sharedDeps ||= buildDeps(fetchImpl);
   const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(error){common.handleError(res,error);}};
   function method(req,res,allowed) {if(req.method!==allowed){res.setHeader('Allow',allowed);common.fail(405,'Método não permitido.');}}
   return {
@@ -23,35 +30,48 @@ function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch}={}) {
     }),
     webhook:wrap(async(req,res)=>{
       method(req,res,'POST');
-      if(!validSignature(req,env.MERCADO_PAGO_WEBHOOK_SECRET))common.fail(401,'Assinatura inválida.');
       const url=new URL(req.url,'https://local.invalid');
-      if(url.searchParams.get('type')!=='order')return common.json(res,200,{ignored:true});
-      const {db,mp}=deps(),remote=await mp.get(url.searchParams.get('data.id'));
-      if(!common.uuid.test(remote.external_reference||''))return common.json(res,200,{ignored:true});
-      const service=paymentService(deps());const local=await service.lookup(remote.external_reference);
-      if(!local||local.is_test)return common.json(res,200,{ignored:true});
-      // The notification body is not used as proof of payment.
-      local.provider_order_id ||= remote.id;
-      await service.sync(local,remote);
-      await db.request('payment_events?on_conflict=provider_event_id',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:{provider_event_id:`${remote.id}:${req.headers['x-request-id']}`,order_id:local.id,status:'processed',processed_at:new Date().toISOString()}});
-      common.json(res,200,{received:true});
+      const isOrder=url.searchParams.get('type')==='order';
+      if(!validSignature(req,env.MERCADO_PAGO_WEBHOOK_SECRET)) {
+        if(isOrder)logger.warn('payment_webhook_invalid_signature');
+        common.fail(401,'Assinatura inválida.');
+      }
+      if(!isOrder)return common.json(res,200,{ignored:true});
+      const providerOrderId=url.searchParams.get('data.id');
+      let orderId,stage='provider_lookup';
+      try {
+        const {db,mp}=deps(),remote=await mp.get(providerOrderId);
+        if(!common.uuid.test(remote.external_reference||''))return common.json(res,200,{ignored:true});
+        orderId=remote.external_reference;
+        stage='local_lookup';
+        const service=paymentService(deps()),local=await service.lookup(orderId);
+        if(!local||local.is_test)return common.json(res,200,{ignored:true});
+        // The notification body is not used as proof of payment.
+        local.provider_order_id ||= remote.id;
+        stage='payment_sync';
+        await service.sync(local,remote);
+        stage='event_record';
+        await db.request('payment_events?on_conflict=provider_event_id',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:{provider_event_id:`${remote.id}:${req.headers['x-request-id']}`,order_id:local.id,status:'processed',processed_at:new Date().toISOString()}});
+        common.json(res,200,{received:true});
+      } catch (error) {
+        logPaymentFailure(logger,'payment_webhook_failed',{orderId,providerOrderId,stage},error);
+        throw error;
+      }
     }),
     jobs:wrap(async(req,res)=>{
       method(req,res,'GET');
       if(!env.CRON_SECRET||env.CRON_SECRET.length<32||!common.equal(req.headers.authorization,`Bearer ${env.CRON_SECRET}`))common.fail(401,'Acesso não autorizado.');
-      const start=Date.now(),{db}=deps(),service=paymentService(deps());let processed=0;
-      const pending=await db.request('orders?status=eq.pending&is_test=eq.false&order=created_at.asc&limit=3');
-      for(const local of pending) {
-        if(Date.now()-start>35000)break;
-        try{await service.reconcile(local);processed++;}catch{}
+      const signal=AbortSignal.timeout(50000);
+      const jobDeps=buildDeps((url,options={})=>fetchImpl(url,{
+        ...options,signal:options.signal?AbortSignal.any([signal,options.signal]):signal
+      }));
+      try {
+        const summary=await runPaymentJobs({...jobDeps,service:paymentService(jobDeps),logger,signal});
+        common.json(res,200,summary);
+      } catch (error) {
+        logPaymentFailure(logger,'payment_jobs_failed',{},error);
+        throw error;
       }
-      const now=encodeURIComponent(new Date().toISOString());
-      const emails=await db.request(`email_outbox?status=neq.sent&attempts=lt.10&next_attempt_at=lte.${now}&or=(locked_until.is.null,locked_until.lt.${now})&orders.is_test=eq.false&order=created_at.asc&limit=5&select=order_id,orders!inner(is_test)`);
-      for(const item of emails) {
-        if(Date.now()-start>45000)break;
-        try{await deliverPurchaseEmail(item.order_id,deps());}catch{}
-      }
-      common.json(res,200,{processed});
     }),
     checkin:wrap(async(req,res)=>{
       method(req,res,'POST');common.guardOrigin(req,env);
