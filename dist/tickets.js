@@ -5,6 +5,7 @@
   const submit=form.querySelector('[type="submit"]'),close=dialog.querySelector('.checkout-close');
   const result=byId('checkout-result'),payment=byId('checkout-payment');
   const prices={mulher:45,homem:50},money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+  const pixDeadline=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   let config={},busy=false,timer,session,selectedLot=1;
   function selectLot(lot){
     selectedLot=lot;
@@ -21,15 +22,15 @@
   const message=text=>{result.textContent=text;result.hidden=false;};
   function setBusy(value,blocking=false){busy=value;submit.disabled=value||!config.checkoutEnabled;close.disabled=value&&blocking;form.setAttribute('aria-busy',String(value));submit.textContent=value?'Aguarde…':config.checkoutEnabled?'Gerar Pix':'Vendas em breve';}
   function heading(title,copy){byId('checkout-title').textContent=title;byId('checkout-preview').textContent=copy;}
-  function loading(){form.hidden=true;payment.hidden=false;byId('pix-details').hidden=true;byId('paid-ticket').hidden=true;byId('refresh-payment').hidden=true;byId('new-purchase').hidden=true;byId('checkout-spinner').hidden=false;byId('checkout-success-icon').hidden=true;byId('payment-message').textContent='';byId('checkout-payment-status').textContent='Preparando seu Pix';heading('Preparando seu Pix','Só um instante. Estamos deixando tudo pronto.');}
+  function loading(){form.hidden=true;payment.hidden=false;payment.scrollTop=0;byId('pix-details').hidden=true;byId('paid-ticket').hidden=true;byId('refresh-payment').hidden=true;byId('new-purchase').hidden=true;byId('checkout-spinner').hidden=false;byId('checkout-success-icon').hidden=true;byId('payment-message').textContent='';byId('checkout-payment-status').textContent='Preparando seu Pix';heading('Preparando seu Pix','Só um instante. Estamos deixando tudo pronto.');}
   async function api(path,data){
     let response;
     try{response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(55000)});}catch{throw new Error('A conexão oscilou. Estamos conferindo sua compra; não gere outro pagamento.');}
     const payload=await response.json();
     if(!response.ok){const error=new Error(payload.error||'Não foi possível concluir.');error.status=response.status;throw error;}return payload;
   }
-  function summary(){const gender=form.elements.gender.value;byId('checkout-total').textContent=prices[gender]?money.format(prices[gender]):'-';byId('checkout-category').textContent=gender==='mulher'?'Mulher':gender==='homem'?'Homem':'Selecione o gênero';result.hidden=true;}
-  function showForm(){form.hidden=false;payment.hidden=true;heading('Seu lugar na festa.',config.checkoutEnabled?'Preencha os dados do participante para gerar o Pix.':'As vendas ainda não estão abertas. Entre no grupo para acompanhar as novidades.');summary();}
+  function summary(){const gender=form.elements.gender.value;byId('checkout-total').textContent=prices[gender]?money.format(prices[gender]):'—';byId('checkout-category').textContent=gender==='mulher'?'Total · Mulher':gender==='homem'?'Total · Homem':'Total';result.hidden=true;}
+  function showForm(){form.hidden=false;payment.hidden=true;heading('Seu lugar na festa.',config.checkoutEnabled?'Complete seus dados para gerar o Pix.':'As vendas ainda não estão abertas. Entre no grupo para acompanhar as novidades.');summary();}
   const ready=fetch('/api/checkout-config',{cache:'no-store',signal:AbortSignal.timeout(15000)})
     .then(r=>r.ok?r.json():{}).then(value=>{
       config=value;
@@ -62,6 +63,14 @@
     byId('checkout-spinner').hidden=emailed||(!pending&&!paid);byId('checkout-success-icon').hidden=!emailed;
     byId('payment-message').textContent='';byId('refresh-payment').hidden=true;
     byId('pix-details').hidden=!pending||!order.pixCode;byId('paid-ticket').hidden=!paid;
+    const expiresAt=Date.parse(order.expiresAt);
+    const hasDeadline=pending&&Boolean(order.pixCode)&&Number.isFinite(expiresAt);
+    byId('pix-deadline').hidden=!hasDeadline;
+    if(hasDeadline){
+      const time=byId('pix-expires-at');
+      time.dateTime=new Date(expiresAt).toISOString();
+      time.textContent=pixDeadline.format(expiresAt);
+    }
     byId('checkout-payment-status').textContent=pending?(order.pixCode?'Aguardando pagamento':'Preparando seu Pix'):paid?(emailed?'Pagamento confirmado':'Enviando confirmação por e-mail'):order.status==='refunded'?'Pagamento estornado':'Pix encerrado';byId('pix-code').value=order.pixCode||'';
     const image=byId('pix-image');image.hidden=!pending||!order.pixImage;
     if(pending&&order.pixImage&&/^[A-Za-z0-9+/=\r\n]+$/.test(order.pixImage))image.src=`data:image/png;base64,${order.pixImage}`;
@@ -89,6 +98,14 @@
   byId('copy-pix').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(byId('pix-code').value);byId('copy-pix').textContent='Pix copiado';}catch{byId('pix-code').select();byId('payment-message').textContent='Selecione e copie o código Pix acima.';}});
   byId('new-purchase').addEventListener('click',()=>{clearTimeout(timer);saveSession(null);form.reset();showForm();});
   form.addEventListener('input',summary);
+  form.addEventListener('invalid',event=>{
+    const disclosure=event.target.closest('.checkout-disclosure');
+    if(disclosure)disclosure.open=true;
+  },true);
+  form.addEventListener('reset',()=>{
+    form.querySelectorAll('.checkout-disclosure').forEach(disclosure=>{disclosure.open=false;});
+    form.querySelector('.checkout-form-content').scrollTop=0;
+  });
   form.addEventListener('submit',async event=>{
     event.preventDefault();await ready;if(busy||!config.checkoutEnabled||!form.reportValidity())return;
     if(session){loading();await refresh();return;}

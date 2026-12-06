@@ -5,7 +5,9 @@ const {renderPurchaseEmail}=require('../server/purchase-email.cjs');
 const ticket=()=>({fullName:'Pessoa Compradora',gender:'mulher',priceCents:4500,lot:1,entryToken:randomUUID(),orderId:randomUUID()});
 test('production email includes the banner, price and RG instructions without exposing ticket codes without simulation copy',()=>{
   const data=ticket(),email=renderPurchaseEmail(data);
-  assert.match(email.html,/src="cid:zanoween-email-banner"/);assert.ok(!email.html.includes(data.entryToken));assert.ok(!email.text.includes(data.entryToken));assert.ok(!email.html.includes(data.orderId));assert.ok(!email.text.includes(data.orderId));assert.match(email.text,/Apresente seu RG/);assert.match(email.text,/45,00/);
+  assert.match(email.html,/Rua Jerônimo dos Santos, 151/);
+  assert.match(email.text,/Rua Jerônimo dos Santos, 151/);
+  assert.match(email.html,/src="cid:zanoween-email-banner"/);assert.ok(!email.html.includes(data.entryToken));assert.ok(!email.text.includes(data.entryToken));assert.ok(!email.html.includes(data.orderId));assert.ok(!email.text.includes(data.orderId));assert.match(email.text,/Seu nome já está na lista/);assert.match(email.text,/informe seu nome ao segurança e apresente seu RG/);assert.match(email.text,/45,00/);
   assert.equal(email.attachments[0].content_id,'zanoween-email-banner');assert.equal(Buffer.from(email.attachments[0].content,'base64').subarray(1,4).toString(),'PNG');
   assert.ok(!email.subject.includes('TESTE'));assert.ok(!email.html.includes('SEM VALIDADE'));assert.ok(!email.text.includes('teste'));
 });

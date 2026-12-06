@@ -4,6 +4,27 @@ const {createMercadoPago,validSignature}=require('./mercado-pago.cjs');
 const {paymentService}=require('./payment-service.cjs');
 const {logPaymentFailure,runPaymentJobs}=require('./payment-jobs.cjs');
 const common=require('./checkout-common.cjs');
+
+async function findParticipants(db, value) {
+  const name=typeof value==='string'?value.trim():'';
+  if(name.length<3||name.length>120||!/[\p{L}\p{N}]/u.test(name)||/[\u0000-\u001f\u007f]/.test(name)){
+    common.fail(400,'Digite ao menos três caracteres do nome do participante.');
+  }
+  const literal=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const limit=20;
+  const query=new URLSearchParams({
+    select:'full_name,email,tickets!inner(entry_token,checked_in_at)',
+    status:'eq.paid',is_test:'eq.false','tickets.revoked_at':'is.null',
+    full_name:`imatch.${literal}`,order:'full_name.asc,id.asc',limit:String(limit+1)
+  });
+  const rows=await db.request(`orders?${query}`);
+  const matches=rows.slice(0,limit).map(({full_name,email,tickets})=>{
+    const [local,domain]=email.split('@');
+    return {name:full_name,emailHint:`${local.slice(0,2)}…@${domain}`,ticketCode:tickets.entry_token,used:Boolean(tickets.checked_in_at)};
+  });
+  return {matches,hasMore:rows.length>limit};
+}
+
 function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch,logger=console}={}) {
   const buildDeps=requestFetch=>({
     db:db || createSupabase({env,fetchImpl:requestFetch}),
@@ -77,6 +98,9 @@ function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch,logger
       method(req,res,'POST');common.guardOrigin(req,env);
       if(!env.CHECKIN_TOKEN||env.CHECKIN_TOKEN.length<32||!common.equal(req.headers['x-checkin-token'],env.CHECKIN_TOKEN))common.fail(401,'Código da equipe inválido.');
       const data=common.body(req);
+      if(Object.hasOwn(data,'name')&&data.confirm!==true) {
+        return common.json(res,200,await findParticipants(deps().db,data.name));
+      }
       if(!common.uuid.test(data.ticketCode||''))common.fail(400,'Código de ingresso inválido.');
       const {db}=deps();
       if(data.confirm===true) {

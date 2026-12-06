@@ -18,7 +18,7 @@
 </head>
 <body>
   <main>
-  <section class="poster" aria-label="Zanoween Hawaii Edition">
+  <section class="poster" id="inicio" aria-label="Zanoween Hawaii Edition" tabindex="-1">
     <div class="brands" aria-label="Zanoween">
       <img class="zanoween" src="assets/zanoween-hawaii.png" alt="Zanoween 2K26" width="2172" height="724">
     </div>
@@ -30,16 +30,32 @@
 
     <div class="event">
       <p class="event-info">
-        <time datetime="2026-12-12">12.12.26</time>
+        <time datetime="2026-12-12" data-event-date>12.12.26</time>
         <span class="divider" aria-hidden="true"></span>
-        <span>Espaço Limão</span>
+        <span data-event-venue>Espaço Limão</span>
       </p>
       <p class="address-note">Endereço revelado após a compra.</p>
       <a class="ticket" href="#ingressos">Ver ingressos <span aria-hidden="true">↓</span></a>
     </div>
   </section>
 
-  <section class="vibe-section" aria-labelledby="vibe-title">
+  <header class="site-header" id="site-header" hidden>
+    <div class="site-header-bar">
+      <div class="site-header-inner">
+        <a class="site-header-brand" href="#inicio" aria-label="Zanoween, voltar ao início">
+          <img src="assets/zanoween-hawaii.png" alt="" width="2172" height="724">
+        </a>
+        <p class="site-header-event"><time datetime="2026-12-12" data-event-date>12.12.26</time><span data-event-venue>Espaço Limão</span></p>
+        <nav class="site-header-nav" aria-label="Navegação da festa">
+          <a class="site-header-section" href="#a-festa">A festa</a>
+          <a class="site-header-section" href="#galeria">Galeria</a>
+          <a class="site-header-tickets" href="#ingressos">Ingressos</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <section class="vibe-section" id="a-festa" aria-labelledby="vibe-title">
     <svg class="vibe-flower" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><ellipse cx="50" cy="25" rx="17" ry="25"/><ellipse cx="50" cy="25" rx="17" ry="25" transform="rotate(72 50 50)"/><ellipse cx="50" cy="25" rx="17" ry="25" transform="rotate(144 50 50)"/><ellipse cx="50" cy="25" rx="17" ry="25" transform="rotate(216 50 50)"/><ellipse cx="50" cy="25" rx="17" ry="25" transform="rotate(288 50 50)"/></g></svg>
     <div class="vibe-layout">
       <img class="vibe-visual" src="assets/assets%20tropicar.png" alt="Colagem tropical com hibisco laranja, palmeiras e pôr do sol em recortes orgânicos" width="1536" height="1024" loading="lazy" decoding="async">
@@ -154,48 +170,60 @@
   </section>
   </main>
   <dialog class="checkout-dialog" id="ticket-checkout" aria-labelledby="checkout-title" aria-describedby="checkout-preview">
-    <button class="checkout-close" type="button" aria-label="Fechar formulário de ingresso">×</button>
-    <p class="tickets-eyebrow" id="checkout-lot-label">1º lote · Hawaii Edition</p>
-    <h2 id="checkout-title">Seu lugar na festa.</h2>
-    <p class="checkout-preview" id="checkout-preview">Preencha os dados do participante para pagar com Pix.</p>
+    <div class="checkout-heading">
+      <button class="checkout-close" type="button" aria-label="Fechar formulário de ingresso">×</button>
+      <p class="tickets-eyebrow" id="checkout-lot-label">1º lote · Hawaii Edition</p>
+      <h2 id="checkout-title">Seu lugar na festa.</h2>
+      <p class="checkout-preview" id="checkout-preview">Complete seus dados para gerar o Pix.</p>
+    </div>
     <form id="checkout-form" method="dialog">
-      <fieldset class="checkout-gender">
-        <legend>Selecione o gênero do ingresso</legend>
-        <label><input type="radio" name="gender" value="mulher" required><span>Mulher<strong>R$ 45,00</strong></span></label>
-        <label><input type="radio" name="gender" value="homem" required><span>Homem<strong>R$ 50,00</strong></span></label>
-      </fieldset>
-      <label class="checkout-field" for="attendee-name">Nome completo do participante
-        <input id="attendee-name" name="fullName" type="text" autocomplete="name" placeholder="Como consta no seu RG" minlength="3" maxlength="120" required aria-describedby="entry-notice">
-      </label>
-      <label class="checkout-field" for="attendee-email">E-mail
-        <input id="attendee-email" name="email" type="email" autocomplete="email" placeholder="voce@exemplo.com" maxlength="160" required>
-      </label>
-      <label class="checkout-field" for="attendee-phone">WhatsApp <span class="checkout-optional">(opcional)</span>
-        <input id="attendee-phone" name="phone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="25">
-      </label>
-      <label class="checkout-field" for="partner-code">Código de parceiro <span class="checkout-optional">(opcional)</span>
-        <input id="partner-code" name="partnerCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: MARIA10" maxlength="32" pattern="(?:[A-Za-z0-9_]|-){3,32}" aria-describedby="partner-help">
-        <small id="partner-help">Se alguém indicou a festa, informe o código dessa pessoa.</small>
-      </label>
-      <div class="checkout-entry-notice" id="entry-notice"><strong>Apresente seu RG na entrada.</strong><p>A entrada só será liberada mediante apresentação do RG para comprovar o nome informado no ingresso. Preencha o nome completo exatamente como consta no documento.</p></div>
-      <label class="checkout-ack"><input type="checkbox" name="acknowledgement" required><span>Estou ciente de que preciso apresentar meu RG e de que o nome deve corresponder ao do ingresso.</span></label>
-      <div class="checkout-summary"><span><span id="checkout-lot-summary">1 ingresso · 1º lote</span><strong id="checkout-category">Selecione o gênero</strong></span><strong id="checkout-total" aria-live="polite">-</strong></div>
-      <button class="ticket-action ticket-action-primary checkout-submit" type="submit" disabled>Carregando…</button>
-      <noscript><p>Ative o JavaScript para comprar seu ingresso.</p></noscript>
-      <p class="checkout-result" id="checkout-result" role="status" hidden></p>
-      <p class="checkout-footnote">Seus dados serão usados para processar a compra e enviar o ingresso por e-mail.</p>
+      <div class="checkout-form-content">
+        <fieldset class="checkout-gender">
+          <legend>Selecione seu ingresso</legend>
+          <label><input type="radio" name="gender" value="mulher" required><span>Mulher<strong>R$ 45,00</strong></span></label>
+          <label><input type="radio" name="gender" value="homem" required><span>Homem<strong>R$ 50,00</strong></span></label>
+        </fieldset>
+        <label class="checkout-field" for="attendee-name">Nome completo do participante
+          <input id="attendee-name" name="fullName" type="text" autocomplete="name" placeholder="Como consta no seu RG" minlength="3" maxlength="120" required aria-describedby="entry-notice">
+        </label>
+        <label class="checkout-field" for="attendee-email">E-mail
+          <input id="attendee-email" name="email" type="email" autocomplete="email" placeholder="voce@exemplo.com" maxlength="160" required>
+        </label>
+        <details class="checkout-disclosure">
+          <summary>Adicionar WhatsApp <span>(opcional)</span></summary>
+          <label class="checkout-field" for="attendee-phone"><span class="sr-only">WhatsApp</span>
+            <input id="attendee-phone" name="phone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="25">
+          </label>
+        </details>
+        <details class="checkout-disclosure">
+          <summary>Adicionar código de parceiro <span>(opcional)</span></summary>
+          <label class="checkout-field" for="partner-code"><span class="sr-only">Código de parceiro</span>
+            <input id="partner-code" name="partnerCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: MARIA10" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" aria-describedby="partner-help">
+            <small id="partner-help">Informe o código de quem indicou a festa.</small>
+          </label>
+        </details>
+        <label class="checkout-ack" id="entry-notice"><input type="checkbox" name="acknowledgement" required><span>Estou ciente de que preciso apresentar um RG com o nome informado acima.</span></label>
+        <p class="checkout-footnote">Seus dados serão usados para processar a compra e enviar o ingresso por e-mail.</p>
+      </div>
+      <div class="checkout-actions">
+        <p class="checkout-result" id="checkout-result" role="status" hidden></p>
+        <div class="checkout-summary"><span><span id="checkout-lot-summary">1 ingresso · 1º lote</span><strong id="checkout-category">Total</strong></span><strong id="checkout-total" aria-live="polite">—</strong></div>
+        <button class="ticket-action ticket-action-primary checkout-submit" type="submit" disabled>Carregando…</button>
+        <noscript><p>Ative o JavaScript para comprar seu ingresso.</p></noscript>
+      </div>
     </form>
     <section id="checkout-payment" class="checkout-payment" hidden aria-label="Pagamento e ingresso">
       <div class="checkout-status-art" aria-hidden="true"><span id="checkout-spinner" class="checkout-spinner"></span><svg id="checkout-success-icon" viewBox="0 0 48 48" fill="none" hidden><path d="m13 24 7 7 15-15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="checkout-status-label"><span id="checkout-payment-status" class="checkout-payment-status" role="status" aria-live="polite"></span></div>
       <p id="payment-message" role="status"></p>
       <div id="pix-details" hidden>
+        <p class="pix-deadline" id="pix-deadline" hidden>Vencimento do Pix <strong><time id="pix-expires-at"></time></strong><span>Horário de Brasília</span></p>
         <img id="pix-image" class="pix-image" alt="QR Code para pagamento do ingresso via Pix" width="240" height="240" hidden>
         <label class="checkout-field" for="pix-code">Pix Copia e Cola<textarea id="pix-code" readonly rows="3"></textarea></label>
         <button type="button" class="ticket-action ticket-action-primary" id="copy-pix">Copiar código Pix</button>
         <p class="checkout-footnote">A confirmação aparece automaticamente. Confira o prazo de vencimento no aplicativo do seu banco.</p>
       </div>
-      <div id="paid-ticket" hidden><p>Apresente seu RG na entrada, com o nome correspondente ao ingresso.</p><p id="ticket-email-status" class="checkout-footnote"></p></div>
+      <div id="paid-ticket" hidden><p><strong>Seu nome já está na lista da festa.</strong> Na portaria, informe seu nome ao segurança e apresente seu RG para conferência.</p><p id="ticket-email-status" class="checkout-footnote"></p></div>
       <button type="button" class="ticket-action" id="refresh-payment" hidden>Tentar novamente</button>
       <button type="button" class="ticket-action" id="new-purchase" hidden>Comprar outro ingresso</button>
     </section>

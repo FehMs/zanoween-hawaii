@@ -51,6 +51,19 @@ body :is(button, input[type="button"], input[type="submit"], input[type="reset"]
   cursor: not-allowed;
 }
 
+body button.checkout-submit {
+  width: 100%;
+  border-color: #b83700;
+  background: #b83700;
+  color: #fff;
+}
+
+body button.checkout-submit:not(:disabled):hover {
+  border-color: #952d00;
+  background: #952d00;
+  color: #fff;
+}
+
 body .memories-cta:hover { transform: none; }
 body .vibe-whatsapp > span { margin-left: 0; }
 body :is(.memories-cta, .vibe-whatsapp, .tickets-notify a) > .preview-icon {

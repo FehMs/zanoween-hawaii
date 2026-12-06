@@ -77,6 +77,6 @@ Monitore no Supabase pedidos pendentes antigos e a fila `email_outbox` com falha
 
 ## Entrada
 
-Use `/entrada.html` nos aparelhos da equipe. Digite o código `CHECKIN_TOKEN`, consulte o ingresso, confira o nome no RG e confirme a entrada. A consulta não consome o ingresso; a confirmação é atômica e impede uso duplicado. Ingressos históricos de simulação, usados, revogados ou estornados não liberam nova entrada. Compartilhe o código da equipe apenas com os responsáveis.
+Use `/entrada.html` nos aparelhos da equipe. Digite o código `CHECKIN_TOKEN` e busque pelo nome ou sobrenome do participante. Se houver mais de um resultado, selecione a pessoa após conferir o nome no RG. Use a indicação parcial do e-mail para distinguir nomes iguais. Só a confirmação registra a entrada, uma única vez por ingresso. Compartilhe o código da equipe apenas com os responsáveis.
 
 Referências: [Pix Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix), [Webhooks](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/notifications).

@@ -8,8 +8,10 @@ function paymentService({db,mp,env=process.env,fetchImpl=globalThis.fetch}) {
     if(local.is_test)fail(404,'Compra não encontrada.');
     remote ||= await mp.get(local.provider_order_id);
     const verified=verifyOrder(remote,local,await mp.account(),env);
-    const pix=remote.transactions?.payments?.[0]?.payment_method||{};
-    await db.request(`orders?id=eq.${local.id}`,{method:'PATCH',body:{provider_order_id:remote.id,pix_code:pix.qr_code||local.pix_code||null,pix_image:pix.qr_code_base64||local.pix_image||null}});
+    const payment=remote.transactions?.payments?.[0];
+    const pix=payment?.payment_method||{};
+    const expiresAt=Date.parse(payment?.date_of_expiration);
+    await db.request(`orders?id=eq.${local.id}`,{method:'PATCH',body:{provider_order_id:remote.id,pix_code:pix.qr_code||local.pix_code||null,pix_image:pix.qr_code_base64||local.pix_image||null,...(Number.isFinite(expiresAt)?{expires_at:new Date(expiresAt).toISOString()}:{})}});
     await db.request('rpc/apply_verified_payment',{method:'POST',body:{p_id:local.id,p_provider_order:remote.id,p_payment_id:verified.paymentId,p_status:verified.status,p_provider_status:verified.providerStatus}});
     if(sendEmail&&verified.status==='paid'&&env.MERCADO_PAGO_ENVIRONMENT==='production') {
       // Email failure never rolls back an approved purchase or prevents displaying its code.

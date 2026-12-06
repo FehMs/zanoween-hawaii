@@ -36,9 +36,9 @@ Leia [CHECKOUT.md](CHECKOUT.md) para a configuração completa e [RESEND.md](RES
 
 A liberação dos três lotes é controlada pelo painel `/admin`, conforme o estado salvo no Supabase. O formulário coleta nome completo, gênero e e-mail, com WhatsApp opcional e confirmação de conferência do RG. Não há CPF ou número de RG. O servidor fixa o preço pelo banco e reserva uma vaga; o ingresso só é emitido depois de confirmar a order no Mercado Pago.
 
-A tela acompanha automaticamente o Pix e o envio do e-mail, com loading e confirmação. O código do ingresso também aparece no site. Uma referência privada é mantida no sessionStorage da mesma aba para retomar a compra após atualizar a página; os dados do formulário não são gravados ali.
+A tela acompanha automaticamente o Pix e o envio do e-mail. Após o pagamento, o site confirma que o nome do participante está na lista. Uma referência privada fica no sessionStorage da mesma aba para retomar a compra após atualizar a página. Os dados do formulário não são gravados ali.
 
-A equipe usa `/entrada.html`, protegida por código privado, para consultar o ingresso, conferir o RG e confirmar a entrada uma única vez.
+A equipe usa `/entrada.html`, protegida por código privado, para buscar um nome ou sobrenome na lista de ingressos pagos, conferir o RG e registrar a entrada uma única vez.
 
 ## Verificações
 
@@ -56,4 +56,4 @@ As páginas e APIs de simulação de Pix/e-mail foram removidas. Os registros an
 
 `dist/index.html` e `dist/style.css` contêm a página responsiva e o checkout. O vídeo da edição anterior fica no Vimeo, dentro da moldura vertical 9:16, com áudio mudo, loop e reprodução conforme a visibilidade. Preserve o parâmetro `h` do vídeo não listado. O banner do e-mail é incorporado como imagem inline, sem depender de URL externa.
 
-O horário e o endereço completo ainda não foram fornecidos. A organização deve informar o endereço aos compradores antes do evento.
+O endereço do evento é informado no e-mail de confirmação da compra.
