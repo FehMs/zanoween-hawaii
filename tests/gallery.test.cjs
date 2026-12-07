@@ -63,6 +63,11 @@ test('gallery administration requires login and content edits do not delete gall
   const login=await call({action:'login',password}),cookie=login.headers['Set-Cookie'].split(';')[0];
   assert.equal((await call({action:'saveContent',content:defaults},cookie)).statusCode,200);assert.equal(db.value.gallery.length,1);
   assert.equal((await call({action:'savePhoto',id:'photo',...fields,published:false},cookie)).statusCode,200);assert.equal(publicGallery(db.value).length,0);
+  assert.equal((await call({action:'deletePhoto',id:'photo'})).statusCode,401);
+  assert.equal((await call({action:'deletePhoto',id:'photo'},cookie)).statusCode,200);
+  assert.equal((await call({action:'deletePhoto',id:'photo'},cookie)).statusCode,200);
+  assert.deepEqual(db.value.gallery,[]);
+  assert.equal(db.value.tagline,defaults.tagline);
 });
 test('storage upload stays within the configured project and rejects upload failure without exposing keys',async()=>{
   const calls=[],id=randomUUID(),storage=createGalleryStorage({env:{SUPABASE_URL:'https://project.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_server-only'},fetchImpl:async(url,options)=>{

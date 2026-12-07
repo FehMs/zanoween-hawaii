@@ -63,9 +63,10 @@ function financeUI(){
   const ids={},get=id=>ids[id]||=node(),form=get('expense-form'),names=['expenseId','description','category','expenseDate','amount'];
   form.elements=names.map(()=>node());names.forEach((name,i)=>form.elements[name]=form.elements[i]);form.reset=()=>{form.elements.forEach(field=>field.value='');form.elements.category.value='estrutura';};form.reportValidity=()=>true;
   const data={revenueCents:10000,expenseCents:2500,profitCents:7500,expenseCount:1,page:0,hasMore:false,expenses:[{id:randomUUID(),description:'<img src=x>',category:'taxas',amount_cents:2500,expense_date:'2026-11-19'}]};
-  const requests=[];let failSave=false;const win={zanoweenAdmin:{async api(body,url){requests.push({body,url});if(body&&failSave)throw Error('Conexão indisponível');return data;}}};
+  const requests=[];let failSave=false,confirmDelete=false;
+  const win={zanoweenUI:{confirm:async()=>confirmDelete},zanoweenAdmin:{async api(body,url){requests.push({body,url});if(body&&failSave)throw Error('Conexão indisponível');return data;}}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../dist/admin-finance.js'),'utf8'),{document:{getElementById:get,createElement:node,querySelectorAll:()=>[]},window:win,Intl,crypto:{randomUUID}});
-  return {ids,get,form,win,data,requests,fail:value=>{failSave=value;}};
+  return {ids,get,form,win,data,requests,fail:value=>{failSave=value;},confirm:()=>{confirmDelete=true;}};
 }
 
 test('financial UI computes margin, renders loss and saves exact cents with a stable ID on retry',async()=>{
@@ -83,6 +84,8 @@ test('financial UI edits, deletes and paginates expenses with global totals',asy
   const ui=financeUI();ui.data.hasMore=true;await ui.get('finance-toggle').handlers.click();
   const buttons=ui.get('expense-list').children[0].children[4].children;buttons[0].handlers.click();assert.equal(ui.form.elements.expenseId.value,ui.data.expenses[0].id);assert.equal(ui.form.elements.amount.value,'25,00');assert.equal(ui.get('expense-cancel').hidden,false);
   ui.data.page=1;await ui.get('expense-next').handlers.click();assert.equal(ui.requests.at(-1).url,'/api/admin?view=finance&page=1');assert.match(ui.get('finance-expenses').textContent,/25,00/);
+  await buttons[1].handlers.click();assert.equal(ui.requests.at(-1).url,'/api/admin?view=finance&page=1');
+  ui.confirm();
   ui.data.page=0;ui.data.expenses=[];ui.data.expenseCount=0;ui.data.expenseCents=0;ui.data.hasMore=false;await buttons[1].handlers.click();
   assert.equal(ui.requests.at(-3).body.action,'deleteExpense');assert.equal(ui.get('expense-empty').hidden,false);assert.equal(ui.get('expense-table').hidden,true);assert.equal(ui.form.elements.expenseId.value,'');
 });

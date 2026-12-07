@@ -147,6 +147,10 @@ async function manageGallery(data,{db,env=process.env,storage}){
   }
   await updateSettings(db,content=>{
     const gallery=content.gallery||[],index=gallery.findIndex(p=>p.id===data.id);
+    if(data.action==='deletePhoto'){
+      if(typeof data.id!=='string'||!data.id||data.id.length>128)fail(400,'Registro inválido.');
+      return {...content,gallery:gallery.filter(item=>item.id!==data.id)};
+    }
     if(index<0)fail(404,'Foto não encontrada. Recarregue a galeria.');
     if(data.action==='savePhoto')gallery[index]={...gallery[index],...photoFields(data)};
     else if(data.action==='movePhoto'){

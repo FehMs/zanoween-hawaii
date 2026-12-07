@@ -4,6 +4,7 @@ const { createSupabase } = require('./supabase.cjs');
 const common = require('./checkout-common.cjs');
 const { defaults, validateContent } = require('./site-content.cjs');
 const {updateSettings,manageGallery,ADMIN_BODY_LIMIT}=require('./gallery.cjs');
+const { listPayments, salesOverview, financePeriod } = require('./admin-reporting.cjs');
 const COOKIE = 'zanoween_admin';
 function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
   const attempts = new Map();
@@ -44,7 +45,7 @@ function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
         if (!authorized(req)) common.fail(401,'Entre para acessar o painel.');
         financeRequest=['saveExpense','deleteExpense'].includes(data.action);
         if (data.action === 'logout') { cookie(res,'',0); return common.json(res,200,{ok:true}); }
-        if (['uploadPhoto','savePhoto','movePhoto','prepareVideo','completeVideo'].includes(data.action)) {
+        if (['uploadPhoto','savePhoto','movePhoto','prepareVideo','completeVideo','deletePhoto'].includes(data.action)) {
           return common.json(res,200,{ok:true,...await manageGallery(data,{db:database(),env,storage})});
         }
         if (data.action === 'saveExpense') {
@@ -77,8 +78,16 @@ function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
         financeRequest=true;
         const page=Number(query.get('page')||0);
         if(!Number.isSafeInteger(page) || page<0 || page>100000) common.fail(400,'Página inválida.');
-        const finance=await database().request('rpc/admin_finance',{method:'POST',body:{p_page:page}});
+        const finance=query.has('days')
+          ? await financePeriod(database(), query.get('days'), page, now())
+          : await database().request('rpc/admin_finance',{method:'POST',body:{p_page:page}});
         return common.json(res,200,finance);
+      }
+      if (query.get('view') === 'payments') {
+        return common.json(res,200,await listPayments(database(),query));
+      }
+      if (query.get('view') === 'overview') {
+        return common.json(res,200,await salesOverview(database(),query.get('days')||'30',now()));
       }
       if (query.get('view') === 'paid') {
         const page = Number(query.get('page') || 0);

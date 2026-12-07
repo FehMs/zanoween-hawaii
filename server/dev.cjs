@@ -4,6 +4,7 @@ const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const root = path.resolve(__dirname, '../dist');
+const adminPages = new Set(['/admin', ...['lotes', 'pagamentos', 'financeiro', 'parceiros', 'conteudo', 'fotos'].map(page => `/admin/${page}`)]);
 const routes = {
   '/api/gallery': require('../api/gallery.js'),
   '/api/admin': require('../api/admin.js'),
@@ -33,7 +34,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname.startsWith('/api/')) { res.writeHead(404); res.end(); return; }
     if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); res.end(); return; }
-    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : ['/admin','/admin/'].includes(pathname) ? '/admin.html' : pathname));
+    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : adminPages.has(pathname.replace(/\/$/, '')) ? '/admin.html' : pathname));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
     const content = await fs.readFile(file);
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

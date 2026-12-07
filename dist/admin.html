@@ -1,67 +1,231 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101813"><title>Admin · Zanoween</title><link rel="icon" href="/assets/favicon.ico" type="image/x-icon"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/buttons.css"><script src="/admin-gallery.js" defer></script><script src="/admin-finance.js" defer></script><script src="/admin.js" defer></script></head>
-<body><div class="shell">
-  <aside><a class="brand" href="/admin">ZANOWEEN<span>HAWAII EDITION / ADMIN</span></a><nav aria-label="Administração"><a href="#financeiro">00 <span>Dashboard financeiro</span></a><a href="#lotes">01 <span>Lotes e ingressos</span></a><a href="#conteudo">02 <span>Conteúdo do site</span></a><a href="#parceiros">03 <span>Parceiros</span></a><a href="#fotos">04 <span>Galeria de fotos</span></a><a href="#pagamentos">05 <span>Pagamentos confirmados</span></a></nav><a class="site-link" href="/" target="_blank" rel="noopener">Abrir site ↗</a><p class="aside-note">Tudo pronto para<br>o próximo encontro.</p></aside>
-  <main><header><div><p class="eyebrow">BASTIDORES DA FESTA</p><h1>Painel de controle<span>.</span></h1></div><button id="logout" class="secondary" hidden>Sair da conta</button></header>
-    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
-    <section id="login-panel" class="panel login" hidden><span class="pill">ACESSO RESTRITO</span><h2>Entre nos bastidores.</h2><p>Use a senha da organização para gerenciar o evento.</p><form id="login-form"><label for="password">Senha de administrador</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Entrar no painel →</button></form><small>A sessão dura até 8 horas.</small></section>
-    <p id="loading" role="status">Carregando painel…</p>
-    <div id="dashboard" hidden>
-      <section id="financeiro" class="finance-section" aria-labelledby="finance-title">
-        <div class="section-heading"><div><p class="eyebrow">DASHBOARD FINANCEIRO</p><h2 id="finance-title">As contas da festa.</h2></div><button id="finance-toggle" type="button" class="secondary" aria-expanded="false" aria-controls="finance-content">Abrir dashboard financeiro</button></div>
-        <div id="finance-content" hidden>
-        <button id="finance-refresh" type="button" class="secondary">Atualizar financeiro ↻</button>
-        <p class="help">Resultado parcial = receita dos ingressos pagos − gastos cadastrados. Inclua as taxas do pagamento nos gastos. Pedidos pendentes, de teste e estornados ficam fora da receita.</p>
-        <p id="finance-notice" class="notice" role="status" aria-live="polite" hidden></p>
-        <div class="finance-stats" aria-label="Resumo financeiro">
-          <article><span>Receita confirmada</span><strong id="finance-revenue">—</strong><small>Ingressos com pagamento confirmado</small></article>
-          <article><span>Gastos cadastrados</span><strong id="finance-expenses">—</strong><small id="finance-expense-count">—</small></article>
-          <article id="finance-result-card"><span id="finance-result-label">Lucro parcial</span><strong id="finance-profit">—</strong><small id="finance-margin">—</small></article>
-        </div>
-        <div class="panel finance-chart" aria-label="Comparação entre receita e gastos">
-          <div><span>Receita</span><div class="finance-track"><div id="finance-revenue-bar" class="finance-bar"></div></div><strong id="finance-chart-revenue">—</strong></div>
-          <div><span>Gastos</span><div class="finance-track"><div id="finance-expense-bar" class="finance-bar expense-bar"></div></div><strong id="finance-chart-expenses">—</strong></div>
-        </div>
-        <form id="expense-form" class="panel expense-form">
-          <h3 id="expense-form-title">Adicionar gasto</h3><input name="expenseId" type="hidden">
-          <label class="expense-description">Descrição<input name="description" minlength="2" maxlength="160" placeholder="Ex.: aluguel do espaço" required></label>
-          <label>Categoria<select name="category" required><option value="estrutura">Estrutura</option><option value="bebidas">Bebidas</option><option value="alimentacao">Alimentação</option><option value="equipe">Equipe</option><option value="divulgacao">Divulgação</option><option value="taxas">Taxas</option><option value="outros">Outros</option></select></label>
-          <label>Data<input name="expenseDate" type="date" min="2000-01-01" max="2100-12-31" required></label>
-          <label>Valor (R$)<input name="amount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" required maxlength="12"></label>
-          <div class="expense-form-actions"><button id="expense-submit" type="submit">Salvar gasto</button><button id="expense-cancel" type="button" class="secondary" hidden>Cancelar edição</button></div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#F7F6F9">
+  <title>Admin · Zanoween</title>
+  <link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin-ui.js" defer></script>
+  <script src="/admin-gallery.js" defer></script>
+  <script src="/admin-finance.js" defer></script>
+  <script src="/admin-reporting.js" defer></script>
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
+  <div id="boot" class="auth-shell">
+    <div class="auth-card">
+      <div class="brand"><img src="/assets/favicon.ico" alt=""><span><strong>ZANOWEEN</strong><small>Administração do evento</small></span></div>
+      <div id="loading" role="status"><span class="skeleton"></span><p>Carregando painel…</p></div>
+      <button type="button" id="retry" class="secondary" hidden>Tentar novamente</button>
+      <section id="login-panel" hidden aria-labelledby="login-title">
+        <h1 id="login-title">Entre no painel</h1>
+        <p class="help">Use a senha da organização para gerenciar a Hawaii Edition.</p>
+        <form id="login-form" class="stack">
+          <label>Senha de administrador <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+          <button type="submit">Entrar no painel <i data-icon="arrow-right"></i></button>
         </form>
-        <div class="section-heading expense-list-heading"><h3>Gastos do evento</h3><span id="expense-page" role="status"></span></div>
-        <p id="expense-empty" class="panel" hidden>Nenhum gasto cadastrado. Adicione o primeiro gasto acima.</p>
-        <div id="expense-table" class="paid-table expense-table" role="region" aria-label="Lista de gastos" tabindex="0" hidden><table><thead><tr><th scope="col">Descrição</th><th scope="col">Categoria</th><th scope="col">Data</th><th scope="col">Valor</th><th scope="col">Ações</th></tr></thead><tbody id="expense-list"></tbody></table></div>
-        <div class="paid-pagination"><button id="expense-prev" type="button" class="secondary" hidden>Anterior</button><button id="expense-next" type="button" class="secondary" hidden>Próxima</button></div>
-        </div>
+        <p class="help auth-note">A sessão dura até 8 horas.</p>
       </section>
-      <section class="stats" aria-label="Resumo de vendas"><div><span>Ingressos pagos</span><strong id="total-paid">-</strong></div><div><span>Reservas pendentes</span><strong id="total-pending">-</strong></div><div><span>Receita confirmada</span><strong id="total-revenue">-</strong></div></section>
-      <p id="checkout-warning" class="warning" hidden>O checkout está desativado ou a configuração de pagamentos está incompleta no servidor. Os lotes podem ser editados, mas as compras só serão liberadas após a configuração.</p>
-      <section id="lotes"><div class="section-heading"><div><p class="eyebrow">INGRESSOS</p><h2>Cada lote, no seu tempo.</h2></div><button id="refresh" class="secondary">Atualizar resumo ↻</button></div><p class="help">Libere ou pause os lotes, ajuste os valores e acompanhe as vagas. As compras já iniciadas mantêm o preço original.</p><div id="lot-list" class="lot-grid"></div></section>
-      <section id="pagamentos" class="paid-section" aria-labelledby="paid-title">
-        <div class="section-heading"><div><p class="eyebrow">PAGAMENTOS CONFIRMADOS</p><h2 id="paid-title">Quem já garantiu o ingresso.</h2></div><button id="paid-refresh" class="secondary" type="button">Atualizar lista ↻</button></div>
-        <p class="help">Pessoas com pagamento confirmado, da confirmação mais recente para a mais antiga. Horários de Brasília.</p>
-        <p id="paid-empty" class="panel" hidden>Nenhum pagamento confirmado ainda.</p>
-        <div id="paid-table" class="paid-table" role="region" aria-label="Lista de pessoas com pagamento confirmado" tabindex="0" hidden><table><thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Telefone</th><th scope="col">Ingresso</th><th scope="col">Valor pago</th><th scope="col">Confirmado em</th></tr></thead><tbody id="paid-list"></tbody></table></div>
-        <div class="paid-pagination"><button id="paid-prev" class="secondary" type="button" hidden>Anterior</button><span id="paid-page" role="status"></span><button id="paid-next" class="secondary" type="button" hidden>Próxima</button></div>
-      </section>
-      <section id="parceiros" class="partners-section"><div class="section-heading"><div><p class="eyebrow">QUEM DIVULGA A FESTA</p><h2>Parceiros e indicações.</h2></div></div><p class="help">Cadastre um código para cada divulgador. Acompanhe as compras pagas e pendentes por código.</p>
-        <form id="partner-form" class="panel partner-form"><label>Nome do parceiro<input name="name" minlength="2" maxlength="120" required placeholder="Nome do divulgador"></label><label>Código<input name="code" minlength="3" maxlength="32" pattern="(?:[A-Za-z0-9_]|-){3,32}" autocapitalize="characters" autocomplete="off" spellcheck="false" required placeholder="MARIA10"><small>De 3 a 32 letras, números, hífen ou sublinhado.</small></label><button type="submit">Cadastrar parceiro →</button></form>
-        <div id="partner-list" class="partner-list"></div>
-      </section>
-      <section id="fotos" class="gallery-admin-section"><div class="section-heading"><div><p class="eyebrow">MEMÓRIAS DA FESTA</p><h2>Fotos e vídeos.</h2></div><span id="gallery-count" class="pill">0 / 60 stories</span></div><p class="help">Publique fotos e vídeos curtos nos stories do site. O primeiro registro publicado é a capa do álbum. Use as setas na lista para mudar a ordem.</p>
-        <form id="gallery-form" class="panel gallery-upload">
-          <label class="gallery-file">Escolha fotos e vídeos<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple required><span>Selecione fotos e vídeos de uma vez, sem título nem legenda. Fotos: JPG, PNG ou WebP. Vídeos: MP4, WebM ou MOV, até 60 segundos. Até 20 MB por arquivo. Registros horizontais aparecem inteiros.</span></label>
-          <div id="gallery-preview" class="gallery-preview-grid" aria-label="Fotos e vídeos selecionados" hidden></div>
-          <p id="gallery-upload-status" class="help" role="status" aria-live="polite"></p>
-          <button type="submit">Publicar stories →</button>
-        </form><div id="gallery-list" class="gallery-admin-list"></div>
-      </section>
-      <section id="conteudo"><div class="section-heading"><div><p class="eyebrow">O SITE, DO SEU JEITO</p><h2>Informações do evento.</h2></div></div><form id="content-form" class="panel content-grid">
-        <label class="wide">Frase principal<input name="tagline" maxlength="200" required></label><label>Data do evento<input name="eventDate" type="date" required></label><label>Local<input name="venue" maxlength="200" required></label><label class="wide">Aviso do endereço<input name="addressNote" maxlength="200" required></label><label>Título dos ingressos<input name="ticketsTitle" maxlength="200" required></label><label>Descrição dos ingressos<input name="ticketsIntro" maxlength="200" required></label><label class="wide">Link do grupo / WhatsApp<input name="whatsappUrl" type="url" maxlength="500" required><small>Use um link https://chat.whatsapp.com ou https://wa.me.</small></label>
-        <div class="form-footer wide"><small>As alterações aparecem no site ao recarregar a página. A data e o local do e-mail de compra são configurados separadamente no código.</small><button type="submit">Salvar conteúdo →</button></div>
-      </form></section>
+      <a class="text-link" href="/">Voltar ao site <i data-icon="external"></i></a>
     </div>
-  </main></div></body></html>
+  </div>
+  <div id="dashboard" class="shell" hidden>
+    <button id="nav-scrim" class="nav-scrim" type="button" aria-label="Fechar navegação" tabindex="-1" hidden></button>
+    <aside id="sidebar" class="sidebar" aria-label="Menu do painel">
+      <div class="sidebar-head">
+        <a class="brand" data-route href="/admin"><img src="/assets/favicon.ico" alt=""><span><strong>ZANOWEEN</strong><small>Painel administrativo</small></span></a>
+        <button id="close-nav" type="button" class="icon-button" aria-label="Fechar navegação"><i data-icon="x"></i></button>
+      </div>
+      <div class="event-switch">
+        <span class="event-icon"><i data-icon="calendar"></i></span>
+        <span class="event-copy"><strong>Hawaii Edition</strong><small id="sidebar-date">Zanoween</small></span>
+      </div>
+      <nav id="admin-nav" aria-label="Administração">
+        <div class="nav-group"><p>Visão geral</p>
+          <a href="/admin" data-route title="Dashboard"><i data-icon="dashboard"></i><span>Dashboard</span></a>
+          <a href="/admin/financeiro" data-route title="Financeiro"><i data-icon="chart"></i><span>Financeiro</span></a>
+        </div>
+        <div class="nav-group"><p>Gestão do evento</p>
+          <a href="/admin/lotes" data-route title="Lotes e ingressos"><i data-icon="ticket"></i><span>Lotes e ingressos</span></a>
+          <a href="/admin/pagamentos" data-route title="Pagamentos"><i data-icon="wallet"></i><span>Pagamentos</span></a>
+          <a href="/admin/parceiros" data-route title="Parceiros"><i data-icon="users"></i><span>Parceiros</span></a>
+        </div>
+        <div class="nav-group"><p>Gestão do site</p>
+          <a href="/admin/conteudo" data-route title="Conteúdo do site"><i data-icon="file"></i><span>Conteúdo do site</span></a>
+          <a href="/admin/fotos" data-route title="Galeria de fotos"><i data-icon="image"></i><span>Galeria de fotos</span></a>
+        </div>
+      </nav>
+      <div class="sidebar-foot nav-group"><p>Administração</p>
+        <a href="/" target="_blank" rel="noopener" title="Acessar site público"><i data-icon="external"></i><span>Acessar site público</span></a>
+        <button type="button" id="logout" title="Sair da conta"><i data-icon="logout"></i><span>Sair da conta</span></button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button id="toggle-nav" type="button" class="icon-button secondary" aria-label="Alternar navegação" aria-controls="sidebar" aria-expanded="true"><i data-icon="sidebar"></i></button>
+          <nav class="crumb" aria-label="Caminho da página"><a href="/admin" data-route>Administração</a><i data-icon="chevron-right"></i><span id="current-page" aria-current="page">Dashboard</span></nav>
+        </div>
+        <div class="topbar-end">
+          <span class="topbar-event"><i data-icon="sparkles"></i> Hawaii Edition</span>
+          <a class="button secondary topbar-site" href="/" target="_blank" rel="noopener" aria-label="Ver site"><span>Ver site</span><i data-icon="external"></i></a>
+          <details class="account" id="account">
+            <summary title="Menu da conta"><span class="avatar" aria-hidden="true">A</span><span class="account-name">Administrador</span><i data-icon="chevron-down"></i><span class="sr-only">Menu da conta</span></summary>
+            <div class="account-menu"><strong>Administrador</strong><button type="button" id="account-logout" class="secondary"><i data-icon="logout"></i> Sair da conta</button></div>
+          </details>
+        </div>
+      </header>
+
+      <main id="main-content" tabindex="-1">
+        <p id="checkout-warning" class="warning" hidden><i data-icon="alert"></i><span>O checkout está indisponível. Confira a configuração de pagamentos no servidor para liberar compras.</span></p>
+
+        <section data-page="/admin" aria-labelledby="overview-title" hidden>
+          <header class="hero">
+            <div class="hero-copy"><p class="hero-event"><i data-icon="calendar"></i><span id="hero-date">Hawaii Edition</span></p>
+              <h1 id="overview-title" tabindex="-1">Visão geral do evento<span>.</span></h1>
+              <p>Acompanhe as vendas e os pagamentos do Zanoween.</p>
+              <a href="/admin/lotes" data-route class="button primary"><i data-icon="ticket"></i> Gerenciar ingressos <i data-icon="arrow-right"></i></a>
+            </div>
+            <div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit orbit-small"></div><span class="art-star star-one">✦</span><span class="art-star star-two">✧</span><span class="art-star star-three">✷</span><div class="art-ticket ticket-back"></div><div class="art-ticket ticket-front"><span>ZANOWEEN</span><i data-icon="sparkles"></i><span class="ticket-stub"></span></div></div>
+          </header>
+
+          <div class="metric-grid" aria-label="Indicadores do evento">
+            <article class="panel metric"><span class="metric-icon orange"><i data-icon="wallet"></i></span><span>Receita confirmada</span><strong id="total-revenue">—</strong><small>Pagamentos confirmados</small></article>
+            <article class="panel metric"><span class="metric-icon purple"><i data-icon="ticket"></i></span><span>Ingressos vendidos</span><strong id="total-paid">—</strong><small id="paid-caption">Todas as modalidades</small></article>
+            <article class="panel metric"><span class="metric-icon amber"><i data-icon="clock"></i></span><span>Reservas pendentes</span><strong id="total-pending">—</strong><small>Aguardando pagamento</small></article>
+            <article class="panel metric"><span class="metric-icon blue"><i data-icon="layers"></i></span><span>Ingressos disponíveis</span><strong id="total-available">—</strong><small id="available-caption">Vagas livres em todos os lotes</small></article>
+          </div>
+
+          <div class="overview-grid">
+            <article class="panel sales-panel" aria-labelledby="sales-title">
+              <div class="section-heading"><div><h2 id="sales-title">Desempenho de vendas</h2><p class="help">Pagamentos confirmados no período</p></div>
+              <label class="period-picker"><span class="sr-only">Período de vendas</span><select id="sales-period"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></label></div>
+              <div class="chart-tools"><strong id="chart-total">—</strong><div class="segmented" role="group" aria-label="Métrica do gráfico"><button type="button" id="chart-sales" aria-pressed="true">Vendas</button><button type="button" id="chart-revenue" aria-pressed="false">Receita acumulada</button></div></div>
+              <div id="sales-chart" class="sales-chart" role="status"><span class="skeleton"></span></div>
+            </article>
+            <article class="panel lot-summary">
+              <div class="section-heading"><div><h2>Resumo dos lotes</h2><p class="help" id="active-lots"></p></div><span class="metric-icon orange"><i data-icon="ticket"></i></span></div>
+              <div id="overview-lots" class="overview-lots"></div>
+              <div class="capacity"><div><span>Capacidade vendida</span><strong id="capacity-caption">—</strong></div><progress id="capacity-progress" max="1" value="0" aria-label="Capacidade vendida"></progress></div>
+              <a class="text-link" href="/admin/lotes" data-route>Ver todos os lotes <i data-icon="arrow-right"></i></a>
+            </article>
+
+            <article class="panel activity-panel"><div class="section-heading"><div><h2>Atividade recente</h2><p class="help">Confirmações e reservas mais recentes</p></div><a class="text-link" href="/admin/pagamentos" data-route>Ver pagamentos <i data-icon="arrow-right"></i></a></div><div id="recent-activity"><span class="skeleton"></span></div></article>
+            <article class="panel type-panel"><div class="section-heading"><div><h2>Tipos de ingresso</h2><p class="help">Vendas por modalidade no período</p></div><span class="metric-icon purple"><i data-icon="layers"></i></span></div><div id="ticket-types"><span class="skeleton"></span></div></article>
+          </div>
+          <section class="quick-section" aria-labelledby="quick-title"><h2 id="quick-title">Ações rápidas</h2>
+            <div class="quick-grid">
+              <a class="panel quick-link" href="/admin/lotes" data-route><span class="metric-icon orange"><i data-icon="ticket"></i></span><strong>Gerenciar ingressos</strong><i data-icon="arrow-right"></i></a>
+              <a class="panel quick-link" href="/admin/pagamentos" data-route><span class="metric-icon blue"><i data-icon="wallet"></i></span><strong>Consultar pagamentos</strong><i data-icon="arrow-right"></i></a>
+              <a class="panel quick-link" href="/admin/parceiros" data-route><span class="metric-icon purple"><i data-icon="users"></i></span><strong>Gerenciar parceiros</strong><i data-icon="arrow-right"></i></a>
+              <a class="panel quick-link" href="/admin/conteudo" data-route><span class="metric-icon amber"><i data-icon="file"></i></span><strong>Editar conteúdo</strong><i data-icon="arrow-right"></i></a>
+            </div>
+          </section>
+        </section>
+
+        <section data-page="/admin/lotes" aria-labelledby="lots-title" hidden>
+          <header class="page-heading"><div><h1 id="lots-title" tabindex="-1">Lotes e ingressos</h1><p>Gerencie as vendas, os preços e a capacidade de cada lote.</p></div><button id="refresh" class="secondary" type="button"><i data-icon="refresh"></i> Atualizar resumo</button></header>
+          <div id="lot-list" class="lot-grid"></div>
+          <p class="help page-note"><i data-icon="info"></i> As compras já iniciadas mantêm o preço original.</p>
+        </section>
+
+        <section data-page="/admin/pagamentos" aria-labelledby="payments-title" hidden>
+          <header class="page-heading"><div><h1 id="payments-title" tabindex="-1">Pagamentos</h1><p>Consulte pedidos, acompanhe reservas e confira pagamentos confirmados.</p></div><button id="payments-refresh" type="button" class="secondary"><i data-icon="refresh"></i> Atualizar lista</button></header>
+          <div class="panel table-panel">
+            <form id="payment-filters" class="filter-bar" role="search" aria-label="Filtrar pagamentos">
+              <label class="search-field">Buscar comprador<span class="input-icon"><i data-icon="search"></i><input type="search" name="q" maxlength="120" placeholder="Nome ou e-mail"></span></label>
+              <label>Status<select name="status"><option value="">Todos</option><option value="paid">Confirmado</option><option value="pending">Pendente</option><option value="expired">Expirado</option><option value="cancelled">Cancelado</option><option value="refunded">Estornado</option></select></label>
+              <label>Lote<select name="lot"><option value="">Todos os lotes</option><option value="1">1º lote</option><option value="2">2º lote</option><option value="3">3º lote</option></select></label>
+              <label>Ordenar por<select name="sort"><option value="newest">Compra mais recente</option><option value="oldest">Compra mais antiga</option><option value="confirmed">Confirmação mais recente</option><option value="highest">Maior valor</option><option value="lowest">Menor valor</option></select></label>
+              <button type="submit" class="secondary">Filtrar</button>
+            </form>
+            <div id="payment-loading" class="table-state" role="status" hidden><span class="skeleton"></span> Carregando pagamentos…</div>
+            <div id="payment-empty" class="empty-state" hidden><span class="metric-icon purple"><i data-icon="wallet"></i></span><h2>Nenhum pagamento encontrado</h2><p>Novos pedidos aparecem aqui. Se você aplicou filtros, tente limpar a busca.</p><button id="payment-clear" type="button" class="secondary">Limpar filtros</button></div>
+            <div id="payment-table" class="table-scroll" role="region" aria-label="Lista de pagamentos" tabindex="0" hidden>
+              <table><thead><tr><th scope="col">Comprador</th><th scope="col">Ingresso</th><th scope="col">Lote</th><th scope="col">Valor</th><th scope="col">Compra</th><th scope="col">Status</th><th scope="col">Parceiro</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="payment-rows"></tbody></table>
+            </div>
+            <div id="payment-pagination" class="pagination" hidden><span id="payment-page" role="status"></span><div><button type="button" id="payment-prev" class="secondary">Anterior</button><button type="button" id="payment-next" class="secondary">Próxima</button></div></div>
+          </div>
+          <p class="help page-note"><i data-icon="info"></i> Datas e horários de Brasília.</p>
+        </section>
+
+        <section id="financeiro" data-page="/admin/financeiro" aria-labelledby="finance-title" hidden>
+          <header class="page-heading"><div><h1 id="finance-title" tabindex="-1">Financeiro</h1><p>Acompanhe o resultado do evento e gerencie os gastos cadastrados.</p></div><button id="finance-toggle" type="button" aria-expanded="false" aria-controls="finance-content">Abrir dashboard financeiro</button></header>
+          <div id="finance-closed" class="panel empty-state"><span class="metric-icon orange"><i data-icon="lock"></i></span><h2>Valores ocultos</h2><p>Abra o dashboard financeiro para consultar receitas, gastos e resultados.</p></div>
+          <div id="finance-content" class="stack" hidden>
+            <div class="finance-tools"><div><label for="finance-period">Período</label><select id="finance-period"><option value="">Todo o período</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select></div><button id="finance-refresh" type="button" class="secondary"><i data-icon="refresh"></i> Atualizar financeiro</button></div>
+            <p id="finance-loading" class="help" role="status" hidden>Atualizando financeiro…</p><p id="finance-notice" class="inline-notice" role="status" aria-live="polite" hidden></p>
+            <div class="finance-stats" aria-label="Resumo financeiro">
+              <article class="panel metric"><span class="metric-icon orange"><i data-icon="wallet"></i></span><span>Receita confirmada</span><strong id="finance-revenue">—</strong><small>Ingressos com pagamento confirmado</small></article>
+              <article class="panel metric"><span class="metric-icon purple"><i data-icon="receipt"></i></span><span>Gastos cadastrados</span><strong id="finance-expenses">—</strong><small id="finance-expense-count">—</small></article>
+              <article class="panel metric" id="finance-result-card"><span class="metric-icon blue"><i data-icon="chart"></i></span><span id="finance-result-label">Resultado parcial</span><strong id="finance-profit">—</strong><small id="finance-margin">—</small></article>
+            </div>
+            <div class="finance-grid">
+              <article class="panel finance-chart"><h2>Receita e gastos</h2>
+                <div><span>Receita</span><div class="finance-track"><div id="finance-revenue-bar" class="finance-bar"></div></div><strong id="finance-chart-revenue">—</strong></div>
+                <div><span>Gastos</span><div class="finance-track"><div id="finance-expense-bar" class="finance-bar expense-bar"></div></div><strong id="finance-chart-expenses">—</strong></div>
+                <p class="help">O resultado parcial desconta os gastos cadastrados da receita confirmada. Registre as taxas de pagamento na categoria Taxas.</p>
+              </article>
+              <form id="expense-form" class="panel expense-form">
+                <h2 id="expense-form-title">Adicionar gasto</h2><input name="expenseId" type="hidden">
+                <label class="wide">Descrição<input name="description" minlength="2" maxlength="160" placeholder="Ex. aluguel do espaço" required></label>
+                <label>Categoria<select name="category" required><option value="estrutura">Estrutura</option><option value="bebidas">Bebidas</option><option value="alimentacao">Alimentação</option><option value="equipe">Equipe</option><option value="divulgacao">Divulgação</option><option value="taxas">Taxas</option><option value="outros">Outros</option></select></label>
+                <label>Data<input name="expenseDate" type="date" min="2000-01-01" max="2100-12-31" required></label>
+                <label>Valor (R$)<input name="amount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" required maxlength="12"></label>
+                <div class="form-actions"><button id="expense-cancel" type="button" class="secondary" hidden>Cancelar</button><button id="expense-submit" type="submit">Salvar gasto</button></div>
+              </form>
+            </div>
+            <article class="panel table-panel"><div class="table-heading"><h2>Gastos do evento</h2></div>
+              <p id="expense-empty" class="empty-state" hidden>Nenhum gasto cadastrado neste período.</p>
+              <div id="expense-table" class="table-scroll" role="region" aria-label="Lista de gastos" tabindex="0" hidden><table><thead><tr><th scope="col">Descrição</th><th scope="col">Categoria</th><th scope="col">Data</th><th scope="col">Valor</th><th scope="col">Ações</th></tr></thead><tbody id="expense-list"></tbody></table></div>
+              <div class="pagination"><span id="expense-page" role="status"></span><div><button id="expense-prev" type="button" class="secondary" hidden>Anterior</button><button id="expense-next" type="button" class="secondary" hidden>Próxima</button></div></div>
+            </article>
+          </div>
+        </section>
+
+        <section data-page="/admin/parceiros" aria-labelledby="partners-title" hidden>
+          <header class="page-heading"><div><h1 id="partners-title" tabindex="-1">Parceiros</h1><p>Acompanhe indicações, receita e reservas por código de divulgação.</p></div><button id="partner-add" type="button"><i data-icon="plus"></i> Adicionar parceiro</button></header>
+          <div class="panel table-panel" id="partner-list"></div>
+        </section>
+
+        <section data-page="/admin/conteudo" aria-labelledby="content-title" hidden>
+          <header class="page-heading"><div><h1 id="content-title" tabindex="-1">Conteúdo do site</h1><p>Atualize as informações e os textos publicados na página do evento.</p></div><a class="button secondary" href="/" target="_blank" rel="noopener"><i data-icon="external"></i> Prévia do site</a></header>
+          <form id="content-form" class="stack">
+            <details class="panel form-group" open><summary><span class="metric-icon orange"><i data-icon="calendar"></i></span><span><strong>Informações do evento</strong><small>Data e local exibidos no site</small></span><i data-icon="chevron-down"></i></summary>
+              <div class="content-grid"><label>Data do evento<input name="eventDate" type="date" required></label><label>Local<input name="venue" maxlength="200" required></label><label class="wide">Aviso do endereço<input name="addressNote" maxlength="200" required></label></div></details>
+            <details class="panel form-group" open><summary><span class="metric-icon purple"><i data-icon="file"></i></span><span><strong>Textos da página</strong><small>Seção principal e venda de ingressos</small></span><i data-icon="chevron-down"></i></summary>
+              <div class="content-grid"><label class="wide">Frase principal<input name="tagline" maxlength="200" required></label><label>Título dos ingressos<input name="ticketsTitle" maxlength="200" required></label><label>Descrição dos ingressos<input name="ticketsIntro" maxlength="200" required></label></div></details>
+            <details class="panel form-group" open><summary><span class="metric-icon blue"><i data-icon="external"></i></span><span><strong>Links externos</strong><small>Canal de contato e divulgação</small></span><i data-icon="chevron-down"></i></summary>
+              <div class="content-grid"><label class="wide">Link do grupo ou WhatsApp<input name="whatsappUrl" type="url" maxlength="500" required><small>Use um link https://chat.whatsapp.com ou https://wa.me.</small></label></div></details>
+            <div class="panel content-footer"><p class="help">As alterações aparecem ao recarregar o site. Data e local no e-mail de compra são configurados separadamente.</p><button type="submit"><i data-icon="check"></i> Salvar conteúdo</button></div>
+          </form>
+        </section>
+
+        <section data-page="/admin/fotos" aria-labelledby="gallery-title" hidden>
+          <header class="page-heading"><div><h1 id="gallery-title" tabindex="-1">Galeria de fotos</h1><p>Organize as fotos e os vídeos exibidos nos stories do site.</p></div><span id="gallery-count" class="badge neutral">0 / 60 stories</span></header>
+          <form id="gallery-form" class="panel gallery-upload">
+            <div class="upload-heading"><span class="metric-icon orange"><i data-icon="upload"></i></span><div><h2>Enviar fotos e vídeos</h2><p class="help">JPG, PNG, WebP, MP4, WebM ou MOV. Até 20 MB por arquivo e 60 segundos por vídeo.</p></div></div>
+            <label class="gallery-file">Escolha os arquivos<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple required></label>
+            <div id="gallery-preview" class="gallery-preview-grid" aria-label="Arquivos selecionados" hidden></div>
+            <p id="gallery-upload-status" class="help" role="status" aria-live="polite"></p>
+            <button type="submit">Publicar stories</button>
+          </form>
+          <div class="section-heading gallery-heading"><div><h2>Álbum do evento</h2><p class="help">O primeiro story publicado é a capa do álbum. Use as setas para reordenar.</p></div></div>
+          <div id="gallery-list" class="gallery-admin-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toasts"><p id="notice" class="toast" role="status" aria-live="polite" hidden></p></div>
+  <dialog id="admin-dialog" class="dialog" aria-labelledby="dialog-title"><header class="dialog-header"><h2 id="dialog-title"></h2><button type="button" id="dialog-close" class="icon-button secondary" aria-label="Fechar"><i data-icon="x"></i></button></header><p id="dialog-notice" class="inline-notice error" role="alert" hidden></p><div id="dialog-body" class="dialog-body"></div></dialog>
+  <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><form method="dialog" class="stack"><h2 id="confirm-title"></h2><p id="confirm-message" class="help"></p><div class="form-actions"><button type="submit" value="cancel" class="secondary" autofocus>Cancelar</button><button type="submit" value="accept" id="confirm-button">Confirmar</button></div></form></dialog>
+</body>
+</html>

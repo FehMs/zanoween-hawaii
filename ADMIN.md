@@ -1,6 +1,6 @@
 # Administração
 
-Acesse `/admin` no mesmo domínio do site (localmente, `http://localhost:3001/admin`). O painel permite liberar/pausar cada um dos três lotes, editar preços e estoque compartilhado, consultar pagos/pendentes/receita e editar os textos principais, data, local e link do WhatsApp.
+Acesse `/admin` no mesmo domínio do site (localmente, `http://localhost:3001/admin`). A visão geral reúne receita, ingressos vendidos, reservas, vagas disponíveis e os pagamentos confirmados por período. **Lotes e ingressos**, **Pagamentos**, **Financeiro**, **Parceiros**, **Conteúdo do site** e **Galeria de fotos** têm rotas próprias. Links antigos com fragmentos, como `/admin#lotes`, continuam acessíveis.
 
 ## Ativação
 
@@ -16,7 +16,7 @@ O editor altera o conteúdo textual da página; imagens, layout e o modelo de e-
 
 ## Parceiros
 
-Na seção **Parceiros e indicações**, cadastre o nome do divulgador e um código único de 3 a 32 letras, números, hífen ou sublinhado (ex.: `MARIA10`). O comprador pode informar esse código no campo opcional antes de gerar o Pix. Letras minúsculas são normalizadas para maiúsculas. Códigos inexistentes ou pausados impedem criar o Pix até a correção ou remoção do código.
+Em **Parceiros**, cadastre o nome do divulgador e um código único de 3 a 32 letras, números, hífen ou sublinhado (ex.: `MARIA10`). O comprador pode informar esse código no campo opcional antes de gerar o Pix. Letras minúsculas são normalizadas para maiúsculas. Códigos inexistentes ou pausados impedem criar o Pix até a correção ou remoção do código.
 
 O código identifica a indicação e mantém o preço do ingresso. O painel exibe pedidos pagos, pendentes e receita confirmada por parceiro; testes, cancelamentos, expirações e estornos não entram na receita. É possível editar o nome e pausar/reativar o código. O código de uma compra já criada permanece vinculado ao pedido mesmo após a pausa do parceiro; repetir a mesma compra não troca a indicação. Pedidos anteriores continuam sem parceiro.
 
@@ -24,13 +24,17 @@ O código identifica a indicação e mantém o preço do ingresso. O painel exib
 
 Após as migrações anteriores, execute `supabase/migrations/202611190001_finance.sql` no SQL Editor do Supabase e publique os arquivos atualizados. A migração adiciona a tabela de gastos e a função de resumo financeiro, preservando as compras e os lotes. Sem ela, o financeiro mostra uma mensagem de configuração; as outras seções continuam disponíveis.
 
-Em `/admin#financeiro`, clique em **Abrir dashboard financeiro** para consultar receita confirmada, gastos cadastrados, lucro ou prejuízo parcial, margem e um gráfico de comparação entre receita e gastos. Os dados financeiros começam ocultos e só são carregados ao abrir o dashboard. Use **Ocultar dashboard financeiro** para recolher tudo novamente; recarregar a página ou sair da conta também oculta o dashboard. O link do menu apenas leva até o botão, sem revelar os valores. A receita soma o preço original dos pedidos pagos reais, excluindo testes, pendentes, cancelados, expirados e estornados. O resultado é **receita confirmada − todos os gastos cadastrados**; a margem é o resultado dividido pela receita. Sem receita, a margem aparece como indisponível. Taxas do provedor não são descontadas automaticamente: cadastre-as na categoria **Taxas**. Os resultados são parciais e dependem dos gastos lançados.
+Em `/admin/financeiro`, clique em **Abrir dashboard financeiro** para consultar receita confirmada, gastos cadastrados, lucro ou prejuízo parcial, margem e um gráfico de comparação entre receita e gastos. Os dados financeiros são carregados ao abrir o dashboard. Use **Ocultar dashboard financeiro** para recolher os valores. Recarregar a página ou sair da conta também oculta o dashboard. A receita soma o preço original dos pedidos pagos reais. No filtro de 7, 30 ou 90 dias, a receita segue a data de confirmação e os gastos seguem a data cadastrada, no horário de Brasília. O resultado subtrai os gastos da receita do período, e a margem divide o resultado pela receita. Cadastre as taxas do provedor na categoria **Taxas**.
 
-Cadastre descrição, categoria, data e valor em reais, sem separador de milhar (ex.: `150,50`). É possível editar e excluir um gasto. Os valores são armazenados e somados em centavos, e repetir um envio com o mesmo identificador atualiza o gasto sem duplicá-lo. A lista exibe 50 gastos por página, dos mais recentes para os mais antigos; os totais sempre incluem todas as páginas. Salvar e excluir recalculam o dashboard; use **Atualizar financeiro** para buscar novos pagamentos e alterações de outros administradores. O acesso aos dados e às operações exige a sessão de administrador.
+Cadastre descrição, categoria, data e valor em reais, sem separador de milhar (ex.: `150,50`). É possível editar e excluir um gasto. Os valores são armazenados e somados em centavos, e repetir um envio com o mesmo identificador atualiza o gasto sem duplicá-lo. A lista exibe 50 gastos por página, dos mais recentes para os mais antigos. Os totais incluem todas as páginas do período selecionado. Salvar e excluir recalculam o dashboard. Use **Atualizar financeiro** para buscar novos pagamentos e alterações de outros administradores. O acesso aos dados e às operações exige a sessão de administrador.
+
+## Pagamentos
+
+Em `/admin/pagamentos`, filtre os pedidos por status e lote ou busque pelo nome ou e-mail do comprador. A tabela inclui o valor original, o código de divulgação e os status existentes no checkout. Abra **Detalhes** para consultar o contato do comprador e o horário de confirmação. As consultas administrativas excluem pedidos de teste.
 
 ## Fotos e vídeos nos stories
 
-Em `/admin#fotos`, selecione várias fotos e vídeos juntos, sem preencher título ou legenda. Fotos: JPG, PNG ou WebP, até 20 MB cada; o navegador reduz a maior dimensão para 2000 px e otimiza para até 2 MB. Vídeos: MP4, WebM ou MOV reproduzível pelo navegador, até 60 segundos e 20 MB cada. Não há transcodificação; MP4 com H.264 oferece a maior compatibilidade entre navegadores. O álbum aceita até 60 stories entre fotos e vídeos, com prévias, ordenação, publicação e ocultação. Registros horizontais sempre aparecem inteiros, inclusive os já cadastrados, independentemente do enquadramento escolhido.
+Em `/admin/fotos`, selecione várias fotos e vídeos juntos, sem preencher título ou legenda. O navegador otimiza fotos JPG, PNG ou WebP de até 20 MB para até 2 MB e 2000 px na maior dimensão. Vídeos MP4, WebM ou MOV precisam ser reproduzíveis pelo navegador e ter até 60 segundos e 20 MB cada. O álbum aceita até 60 stories, com prévia ampliada, edição, ordenação, publicação e remoção. Remover um story exclui seu registro do álbum e preserva o arquivo no Storage. Registros horizontais sempre aparecem inteiros, independentemente do enquadramento escolhido.
 
 A seção pública em `/#galeria` tem setas, miniaturas, navegação por teclado e gesto lateral no celular. A reprodução ocorre no próprio story; não há visualização ampliada. A reprodução automática é opcional e pausa quando a galeria sai da tela ou a aba fica oculta. Sem fotos, a seção exibe uma capa ilustrada e mantém o acesso ao aftermovie.
 

@@ -24,21 +24,65 @@ test('paid attendee API requires admin login and returns bounded pages of real p
   assert.equal(calls.length,1);
 });
 
-test('admin renders paid people as text, paginates, refreshes and shows an empty list',async()=>{
-  const node=()=>({hidden:false,disabled:false,textContent:'',children:[],handlers:{},elements:{},classList:{toggle(){}},addEventListener(type,fn){this.handlers[type]=fn;},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;}});
-  const ids={},requests=[];let empty=false,fail=false;
-  const person={full_name:'<img src=x onerror=alert(1)>',email:'pessoa@example.com',phone:null,price_cents:4500,paid_at:'2026-11-19T12:00:00Z',ticket_products:{lot:2,gender:'mulher'}};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../dist/admin.js'),'utf8'),{
-    document:{getElementById:id=>ids[id]||=node(),createElement:()=>node()},window:{},Intl,AbortSignal,
-    fetch:async url=>{requests.push(url);return {ok:!fail,status:fail?503:200,json:async()=>fail?{error:'Falha ao carregar'}:url.includes('view=paid')?{people:empty?[]:[person],page:Number(new URL(url,'https://example.com').searchParams.get('page')),hasMore:!empty}:{lots:[],partners:[],content:{},checkoutReady:true}};}
+test('payments UI renders buyers as text, paginates, refreshes and clears rows on logout', async () => {
+  const node = () => ({
+    hidden: false, disabled: false, textContent: '', children: [], handlers: {},
+    addEventListener(type, fn) { this.handlers[type] = fn; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items; },
+    querySelectorAll() { return []; },
+    setAttribute() {},
+    reset() {}
   });
-  await new Promise(resolve=>setImmediate(resolve));
-  const cells=ids['paid-list'].children[0].children;
-  assert.equal(cells[0].textContent,person.full_name);assert.equal(cells[1].textContent,person.email);
-  assert.equal(cells[2].textContent,'—');assert.equal(cells[3].textContent,'2º lote · Mulher');assert.match(cells[4].textContent,/45,00/);assert.match(cells[5].textContent,/09:00/);
-  assert.equal(ids['paid-prev'].hidden,true);assert.equal(ids['paid-next'].hidden,false);
-  await ids['paid-next'].handlers.click();assert.equal(requests.at(-1),'/api/admin?view=paid&page=1');assert.equal(ids['paid-prev'].hidden,false);
-  fail=true;await ids['paid-refresh'].handlers.click();assert.equal(ids.notice.textContent,'Falha ao carregar');assert.equal(ids['paid-refresh'].disabled,false);
-  fail=false;empty=true;await ids['paid-refresh'].handlers.click();
-  assert.equal(ids['paid-empty'].hidden,false);assert.equal(ids['paid-table'].hidden,true);assert.equal(ids['paid-list'].children.length,0);assert.equal(ids['paid-next'].hidden,true);
+  const ids = {}, requests = [], notices = [];
+  const $ = id => ids[id] ||= node();
+  let empty = false, fail = false;
+  const person = {
+    full_name: '<img src=x onerror=alert(1)>', status: 'paid', partner_code: 'ALOHA',
+    price_cents: 4500, created_at: '2026-11-19T12:00:00Z', ticket_products: { lot: 2, gender: 'mulher' }
+  };
+  const window = {
+    zanoweenUI: {
+      $, element(tag, className, textContent) { return { ...node(), textContent }; },
+      badge(textContent) { return { ...node(), textContent }; },
+      currency: cents => (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+      dateTime: value => new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value)),
+      ticketType: gender => gender === 'mulher' ? 'Feminino' : 'Masculino',
+      button(label) { return { ...node(), textContent: label }; }
+    },
+    zanoweenAdmin: {
+      notice(message) { notices.push(message); },
+      async api(body, url) {
+        requests.push(url);
+        if (fail) throw Error('Falha ao carregar');
+        return { payments: empty ? [] : [person], hasMore: !empty, page: Number(new URL(url, 'https://example.com').searchParams.get('page')) };
+      }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../dist/admin-reporting.js'), 'utf8'), { window, URLSearchParams });
+  await $('payments-refresh').handlers.click();
+  const cells = $('payment-rows').children[0].children;
+  assert.equal(cells[0].textContent, person.full_name);
+  assert.equal(cells[1].textContent, 'Feminino');
+  assert.equal(cells[2].textContent, '2º lote');
+  assert.equal(cells[3].textContent, '45,00');
+  assert.equal(cells[4].textContent, '09:00');
+  assert.equal(cells[5].children[0].textContent, 'Confirmado');
+  assert.equal(cells[6].textContent, 'ALOHA');
+  assert.equal($('payment-prev').disabled, true);
+  await $('payment-next').handlers.click();
+  assert.match(requests.at(-1), /view=payments&page=1$/);
+  assert.equal($('payment-prev').disabled, false);
+  fail = true;
+  await $('payments-refresh').handlers.click();
+  assert.equal(notices.at(-1), 'Falha ao carregar');
+  assert.equal($('payment-table').hidden, false);
+  fail = false;
+  empty = true;
+  await $('payments-refresh').handlers.click();
+  assert.equal($('payment-empty').hidden, false);
+  assert.equal($('payment-table').hidden, true);
+  assert.equal($('payment-rows').children.length, 0);
+  window.zanoweenReporting.clear();
+  assert.equal($('payment-empty').hidden, true);
 });
