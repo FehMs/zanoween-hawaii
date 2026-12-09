@@ -17,7 +17,7 @@ async function runPaymentJobs({db,service,env,fetchImpl,logger,signal}) {
   const summary={processed:0,confirmed:0,failed:0,emailsSent:0,emailFailures:0};
   const issuedOnly=env.CHECKOUT_ENABLED==='true'?'':'&provider_order_id=not.is.null';
   const pending=await db.request(
-    'orders?status=eq.pending&is_test=eq.false&order=updated_at.asc,id.asc&limit=10'+issuedOnly
+    'orders?status=eq.pending&is_test=eq.false&payment_provider=eq.mercado_pago&order=updated_at.asc,id.asc&limit=10'+issuedOnly
   );
   await Promise.all(pending.map(async local=>{
     const context={orderId:local.id,providerOrderId:local.provider_order_id};

@@ -30,7 +30,15 @@ Cadastre descrição, categoria, data e valor em reais, sem separador de milhar 
 
 ## Pagamentos
 
-Em `/admin/pagamentos`, filtre os pedidos por status e lote ou busque pelo nome ou e-mail do comprador. A tabela inclui o valor original, o código de divulgação e os status existentes no checkout. Abra **Detalhes** para consultar o contato do comprador e o horário de confirmação. As consultas administrativas excluem pedidos de teste.
+Em `/admin/pagamentos`, filtre os pedidos por status e lote ou busque pelo nome ou e-mail do comprador. Use **Registros** para consultar também os testes. Abra **Detalhes** para ver o contato do participante e o horário de confirmação.
+
+Para habilitar **Adicionar participante**, aplique `supabase/migrations/202612080001_manual_participants.sql` após as migrações anteriores e publique o código atualizado. Informe o nome completo, o lote e a categoria. O formulário também aceita e-mail, telefone, valor, código de parceiro e ciência sobre o RG. Escolha **Pago** para registrar um pagamento recebido fora do checkout ou **Não pago** para deixar a reserva pendente. Use **Detalhes → Editar participante** para corrigir os dados ou confirmar o pagamento antes de registrar a entrada na portaria.
+
+Cadastros reais reservam vagas no lote. Os pagos entram na receita, nas indicações do parceiro quando informado e na lista da portaria. **Marcar como teste** mantém o cadastro visível no filtro de testes e fora do estoque, da receita e da portaria. O cadastro manual registra o pagamento informado pela equipe e dispensa geração de Pix e e-mail automático.
+
+Após aplicar `supabase/migrations/202612090001_manual_participant_refunds.sql`, selecione **Estornado** no campo **Pagamento** para registrar um estorno já realizado. O cadastro continua na lista de pagamentos e pode ser localizado pelo filtro **Estornado**. Seu valor sai da receita do Dashboard e do Financeiro, e a vaga volta a ficar disponível. O reembolso é feito pelo meio usado para receber o pagamento.
+
+Para um Pix confirmado pelo checkout, faça o estorno pelo Mercado Pago e use **Detalhes → Registrar estorno**. O painel consulta o Mercado Pago e atualiza o pedido quando o estorno estiver confirmado.
 
 ## Fotos e vídeos nos stories
 

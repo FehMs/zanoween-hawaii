@@ -4,11 +4,12 @@ const {PGlite}=require('@electric-sql/pglite');
 const fs=require('node:fs'),path=require('node:path');
 const {randomUUID,createHmac}=require('node:crypto');
 const {createHandlers}=require('../server/checkout-handlers.cjs');
+const {createAdmin}=require('../server/admin.cjs');
 test('checkout flow with real local PostgreSQL and simulated payment/email providers',async t=>{
   const pg=new PGlite();
   try{
     await pg.exec('create role anon; create role authenticated; create role service_role bypassrls; grant usage on schema public to service_role;');
-    for(const file of ['202611120001_ticketing.sql','202611120002_checkout.sql'])await pg.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
+    for(const file of ['202611120001_ticketing.sql','202611120002_checkout.sql','202611190001_finance.sql'])await pg.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
     await pg.exec('update public.ticket_lots set capacity=1 where lot=1; update public.ticket_products set sales_enabled=true where lot=1; set role service_role;');
     // Translate only our own repository calls to SQL, keeping transactions inside PostgreSQL.
     const db={async request(resource,{method='GET',body,prefer=''}={}){
@@ -46,6 +47,8 @@ test('checkout flow with real local PostgreSQL and simulated payment/email provi
     const id=randomUUID(),token='a'.repeat(64),expiresAt='2026-12-13T02:45:00Z';let state='pending',sendAttempts=0,createCalls=0;
     const mp={async account(){return {id:123,tags:[]};},async create(){createCalls++;return {id:'ORDTEST1'};},async get(){return {id:'ORDTEST1',external_reference:id,user_id:'123',country_code:'BRA',total_amount:'45.00',total_paid_amount:state==='paid'?'45.00':'0.00',status:state==='paid'?'processed':state==='refunded'?'refunded':'action_required',status_detail:state==='paid'?'accredited':state==='refunded'?'refunded':'waiting_transfer',transactions:{payments:[{id:'PAYTEST1',date_of_expiration:expiresAt,amount:'45.00',paid_amount:state==='paid'?'45.00':'0.00',status:state==='paid'?'processed':state==='refunded'?'refunded':'action_required',status_detail:state==='paid'?'accredited':state==='refunded'?'refunded':'waiting_transfer',payment_method:{id:'pix',type:'bank_transfer',qr_code:'PIX-CODE-TEST',qr_code_base64:'cGl4'}}]}};}};
     const handlers=createHandlers({env,db,mp,fetchImpl:async()=>{sendAttempts++;return sendAttempts===1?{ok:false,status:500}:{ok:true,json:async()=>({id:'email-accepted'})};}});
+    const adminPassword='a'.repeat(40);
+    const admin=createAdmin({env:{...env,ADMIN_PASSWORD:adminPassword},db,mp});
     const databaseRequest=db.request.bind(db);
     db.request=async(...args)=>{try{return await databaseRequest(...args);}catch(error){
       // PostgREST maps these PostgreSQL messages to the repository's safe reason codes.
@@ -53,7 +56,7 @@ test('checkout flow with real local PostgreSQL and simulated payment/email provi
       throw error;
     }};
     async function call(handler,body,{headers={},url='/api/test'}={}){
-      const res={setHeader(){},end(value){this.data=JSON.parse(value);}};
+      const res={headers:{},setHeader(name,value){this.headers[name]=value;},end(value){this.data=JSON.parse(value);}};
       await handler({method:'POST',body,url,headers:{'content-type':'application/json',...headers},socket:{remoteAddress:'local-test'}},res);return res;
     }
     const participant={requestId:id,accessToken:token,fullName:'Pessoa Teste',email:'tester@example.com',phone:'',gender:'mulher',acknowledgement:true,priceCents:1,status:'paid'};
@@ -95,8 +98,27 @@ test('checkout flow with real local PostgreSQL and simulated payment/email provi
       assert.equal((await call(handlers.checkin,{ticketCode,confirm:true,rgChecked:true},{headers})).data.admitted,true);
       assert.equal((await call(handlers.checkin,{name:'Teste'},{headers})).data.matches[0].used,true);
       assert.equal((await call(handlers.checkin,{ticketCode,confirm:true,rgChecked:true},{headers})).statusCode,409);
-      state='refunded';await webhook();assert.equal((await call(handlers.checkin,{ticketCode},{headers})).statusCode,404);
-      assert.deepEqual((await call(handlers.checkin,{name:'Pessoa'},{headers})).data.matches,[]);
+    });
+    await t.test('admin records a verified Pix refund and updates revenue and admission',async()=>{
+      const request={action:'syncRefund',id};
+      const headers={origin:env.APP_URL};
+      const revenue=async()=>(await pg.query('select public.admin_finance() as value')).rows[0].value.revenueCents;
+      assert.equal((await call(admin,request,{headers})).statusCode,401);
+      const login=await call(admin,{action:'login',password:adminPassword},{headers});
+      headers.cookie=login.headers['Set-Cookie'].split(';')[0];
+      assert.equal((await call(admin,{...request,id:'invalid'},{headers})).statusCode,400);
+      assert.equal((await call(admin,request,{headers})).statusCode,409);
+      assert.equal(await revenue(),4500);
+
+      const {ticketCode}= (await call(handlers.status,{id,accessToken:token})).data;
+      state='refunded';
+      assert.equal((await call(admin,request,{headers})).statusCode,200);
+      assert.equal((await call(admin,request,{headers})).statusCode,200);
+      assert.equal(await revenue(),0);
+      assert.equal((await call(handlers.checkin,{ticketCode},{headers:staffHeaders})).statusCode,404);
+      await webhook();
+      assert.equal(await revenue(),0);
+      assert.deepEqual((await call(handlers.checkin,{name:'Pessoa'},{headers:staffHeaders})).data.matches,[]);
     });
   }finally{await pg.close();}
 });

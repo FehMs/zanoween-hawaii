@@ -19,8 +19,8 @@ async function findParticipants(db, value) {
   });
   const rows=await db.request(`orders?${query}`);
   const matches=rows.slice(0,limit).map(({full_name,email,tickets})=>{
-    const [local,domain]=email.split('@');
-    return {name:full_name,emailHint:`${local.slice(0,2)}…@${domain}`,ticketCode:tickets.entry_token,used:Boolean(tickets.checked_in_at)};
+    const [local,domain]=(email||'').split('@');
+    return {name:full_name,emailHint:domain?`${local.slice(0,2)}…@${domain}`:'Sem e-mail cadastrado',ticketCode:tickets.entry_token,used:Boolean(tickets.checked_in_at)};
   });
   return {matches,hasMore:rows.length>limit};
 }
@@ -66,7 +66,7 @@ function createHandlers({env=process.env,db,mp,fetchImpl=globalThis.fetch,logger
         orderId=remote.external_reference;
         stage='local_lookup';
         const service=paymentService(deps()),local=await service.lookup(orderId);
-        if(!local||local.is_test)return common.json(res,200,{ignored:true});
+        if(!local||local.is_test||local.payment_provider==='manual')return common.json(res,200,{ignored:true});
         // The notification body is not used as proof of payment.
         local.provider_order_id ||= remote.id;
         stage='payment_sync';

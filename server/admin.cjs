@@ -1,12 +1,24 @@
 'use strict';
 const { createHmac, randomBytes } = require('node:crypto');
 const { createSupabase } = require('./supabase.cjs');
+const { createMercadoPago } = require('./mercado-pago.cjs');
+const { paymentService } = require('./payment-service.cjs');
 const common = require('./checkout-common.cjs');
 const { defaults, validateContent } = require('./site-content.cjs');
 const {updateSettings,manageGallery,ADMIN_BODY_LIMIT}=require('./gallery.cjs');
 const { listPayments, salesOverview, financePeriod } = require('./admin-reporting.cjs');
+const { saveParticipant } = require('./admin-participants.cjs');
 const COOKIE = 'zanoween_admin';
-function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
+const participantErrors = {
+  invalid_participant: [400, 'Confira os dados do participante.'],
+  invalid_partner_code: [400, 'Código de parceiro inexistente ou pausado.'],
+  sold_out: [409, 'O lote ou a categoria atingiu o limite de vagas.'],
+  capacity_missing: [409, 'Defina a capacidade do lote antes de reservar uma vaga.'],
+  manual_participant_not_found: [404, 'Cadastro manual não encontrado.'],
+  manual_participant_conflict: [409, 'O cadastro foi atualizado. Feche esta janela e atualize a lista antes de editar.'],
+  manual_participant_checked_in: [409, 'A entrada deste participante já foi registrada.']
+};
+function createAdmin({ env = process.env, db, storage, mp, now = Date.now } = {}) {
   const attempts = new Map();
   const sign = text => createHmac('sha256', env.ADMIN_PASSWORD).update('admin-session:' + text).digest('hex');
   const database = () => db ||= createSupabase({ env });
@@ -20,7 +32,7 @@ function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
   }
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    let financeRequest=false;
+    let financeRequest=false, participantRequest=false, refundRequest=false;
     try {
       if (!['GET','POST'].includes(req.method)) { res.setHeader('Allow','GET, POST'); common.fail(405,'Método não permitido.'); }
       if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 32) common.fail(503,'Configure ADMIN_PASSWORD com pelo menos 32 caracteres no servidor.');
@@ -48,7 +60,14 @@ function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
         if (['uploadPhoto','savePhoto','movePhoto','prepareVideo','completeVideo','deletePhoto'].includes(data.action)) {
           return common.json(res,200,{ok:true,...await manageGallery(data,{db:database(),env,storage})});
         }
-        if (data.action === 'saveExpense') {
+        if (data.action === 'saveParticipant') {
+          participantRequest=true;
+          await saveParticipant(database(),data);
+        } else if (data.action === 'syncRefund') {
+          refundRequest=true;
+          const payments = paymentService({ db: database(), mp: mp ||= createMercadoPago({ env }), env });
+          await payments.syncRefund(data.id);
+        } else if (data.action === 'saveExpense') {
           const {id,amountCents,category,expenseDate}=data;
           const description=typeof data.description==='string'?data.description.trim():'';
           if(!common.uuid.test(id||'') || !Number.isSafeInteger(amountCents) || amountCents<=0 || amountCents>100000000 || !['estrutura','bebidas','alimentacao','equipe','divulgacao','taxas','outros'].includes(category) || description.length<2 || description.length>160 || /[\x00-\x1f\x7f]/.test(description) || typeof expenseDate!=='string' || !/^20\d{2}-\d{2}-\d{2}$|^2100-\d{2}-\d{2}$/.test(expenseDate) || !Number.isFinite(Date.parse(expenseDate)) || new Date(expenseDate).toISOString().slice(0,10)!==expenseDate) common.fail(400,'Confira a descrição, categoria, data e valor do gasto.');
@@ -99,6 +118,16 @@ function createAdmin({ env = process.env, db, storage, now = Date.now } = {}) {
       const partners=await database().request('rpc/admin_partner_stats',{method:'POST',body:{}});
       common.json(res,200,{...snapshot,partners,content:{...defaults,...snapshot.content},checkoutReady:common.settings(env).ready});
     } catch (error) {
+      if (refundRequest && !error.httpStatus) {
+        return common.json(res,503,{error:'Não foi possível registrar o estorno. Confira a conexão e tente novamente.'});
+      }
+      if (participantRequest && !error.httpStatus) {
+        if (Object.hasOwn(participantErrors,error.reason)) {
+          const [status,message]=participantErrors[error.reason];
+          return common.json(res,status,{error:message});
+        }
+        return common.json(res,503,{error:'Não foi possível salvar o cadastro. Confira a conexão e a migração de participantes manuais no Supabase.'});
+      }
       if (financeRequest) {
         if (!error.httpStatus) return common.json(res,503,{error:'Não foi possível acessar o financeiro. Confira a conexão e aplique a migração 202611190001_finance.sql no Supabase.'});
       }

@@ -43,6 +43,18 @@ test('only the current available lot gets the badge and orange border',async()=>
     }
   }
 });
+test('the partner field accepts pasted codes with surrounding whitespace',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
+  const input=html.match(/<input\b[^>]*\bname="partnerCode"[^>]*>/)[0];
+  const pattern=new RegExp(`^(?:${input.match(/\bpattern="([^"]+)"/)[1]})$`,'v');
+  for(const code of ['xYZ_09-',' maria10 ','\u00a0MARIA10\u00a0',` ${'A'.repeat(32)} `,'   ']){
+    assert.match(code,pattern);
+  }
+  for(const code of ['AB','MARIA 10','A'.repeat(33)]){
+    assert.doesNotMatch(code,pattern);
+  }
+  assert.equal(input.includes('maxlength='),false,'pasting a padded code must not truncate it');
+});
 test('checkout UI generates Pix, resumes a saved order and displays paid ticket',async()=>{
   const app=ui({checkoutEnabled:true,products:[{gender:'mulher',priceCents:4500},{gender:'homem',priceCents:5000}]});
   await app.settle();assert.equal(app.submit.textContent,'Gerar Pix');

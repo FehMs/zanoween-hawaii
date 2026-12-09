@@ -25,21 +25,22 @@ async function listPayments(db, query) {
   const page = listPage(query);
   const status = query.get('status') || '';
   const lot = query.get('lot') || '';
+  const record = query.get('record') || 'real';
   const sort = query.get('sort') || 'newest';
   const search = (query.get('q') || '').trim().replace(/\*/g, '');
   if ((status && !statuses.includes(status)) || (lot && !['1', '2', '3'].includes(lot)) ||
-    !Object.hasOwn(sorts, sort) || search.length > 120 || /[\x00-\x1f\x7f]/.test(search)) {
+    !['real', 'test', 'all'].includes(record) || !Object.hasOwn(sorts, sort) || search.length > 120 || /[\x00-\x1f\x7f]/.test(search)) {
     fail(400, 'Confira os filtros dos pagamentos.');
   }
 
   const product = lot ? 'ticket_products!inner(lot,gender)' : 'ticket_products(lot,gender)';
   const params = new URLSearchParams({
-    is_test: 'eq.false',
-    select: `full_name,email,phone,price_cents,status,created_at,paid_at,partner_code,${product}`,
+    select: `id,full_name,email,phone,price_cents,status,created_at,updated_at,paid_at,partner_code,payment_provider,is_test,rg_acknowledged_at,${product}`,
     order: sorts[sort],
     limit: String(pageSize + 1),
     offset: String(page * pageSize)
   });
+  if (record !== 'all') params.set('is_test', `eq.${record === 'test'}`);
   if (status) params.set('status', `eq.${status}`);
   if (lot) params.set('ticket_products.lot', `eq.${lot}`);
   if (search) {

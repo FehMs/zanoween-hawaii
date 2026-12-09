@@ -244,6 +244,7 @@ td { min-width: 65px; overflow-wrap: anywhere; }
 tr:hover td { background: #fdfbfe; }
 .table-name { min-width: 135px; font-weight: 640; }
 .table-amount { white-space: nowrap; font-weight: 650; }
+.payment-badges { display: flex; flex-wrap: wrap; gap: 4px; }
 .table-state { display: grid; gap: 8px; padding: 16px; color: var(--muted); font-size: 12px; }
 .pagination { display: flex; min-height: 56px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 14px; color: var(--muted); font-size: 12px; }
 .pagination > div { display: flex; gap: 8px; }
@@ -271,6 +272,7 @@ tr:hover td { background: #fdfbfe; }
 .finance-bar { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e8501c, #ff8d5e); }
 .expense-bar { background: #9370c6; }
 .expense-form, .content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.participant-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .expense-form h2, .wide { grid-column: 1 / -1; }
 .expense-actions { white-space: nowrap; }
 .expense-actions button { margin: 2px; }

@@ -91,7 +91,7 @@
     $('dialog-body').replaceChildren(body);
     panel.classList.toggle('wide-dialog', wide);
     paintIcons(body);
-    panel.showModal();
+    if (!panel.open) panel.showModal();
     body.querySelector('input:not([type="hidden"])')?.focus();
     return panel;
   }

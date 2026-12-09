@@ -137,12 +137,13 @@
         </section>
 
         <section data-page="/admin/pagamentos" aria-labelledby="payments-title" hidden>
-          <header class="page-heading"><div><h1 id="payments-title" tabindex="-1">Pagamentos</h1><p>Consulte pedidos, acompanhe reservas e confira pagamentos confirmados.</p></div><button id="payments-refresh" type="button" class="secondary"><i data-icon="refresh"></i> Atualizar lista</button></header>
+          <header class="page-heading"><div><h1 id="payments-title" tabindex="-1">Pagamentos</h1><p>Consulte pedidos e cadastre participantes na lista do evento.</p></div><div class="form-actions"><button id="payments-refresh" type="button" class="secondary"><i data-icon="refresh"></i> Atualizar lista</button><button id="participant-add" type="button"><i data-icon="plus"></i> Adicionar participante</button></div></header>
           <div class="panel table-panel">
             <form id="payment-filters" class="filter-bar" role="search" aria-label="Filtrar pagamentos">
               <label class="search-field">Buscar comprador<span class="input-icon"><i data-icon="search"></i><input type="search" name="q" maxlength="120" placeholder="Nome ou e-mail"></span></label>
               <label>Status<select name="status"><option value="">Todos</option><option value="paid">Confirmado</option><option value="pending">Pendente</option><option value="expired">Expirado</option><option value="cancelled">Cancelado</option><option value="refunded">Estornado</option></select></label>
               <label>Lote<select name="lot"><option value="">Todos os lotes</option><option value="1">1º lote</option><option value="2">2º lote</option><option value="3">3º lote</option></select></label>
+              <label>Registros<select name="record"><option value="real">Reais</option><option value="test">Apenas testes</option><option value="all">Reais e testes</option></select></label>
               <label>Ordenar por<select name="sort"><option value="newest">Compra mais recente</option><option value="oldest">Compra mais antiga</option><option value="confirmed">Confirmação mais recente</option><option value="highest">Maior valor</option><option value="lowest">Menor valor</option></select></label>
               <button type="submit" class="secondary">Filtrar</button>
             </form>
@@ -225,6 +226,22 @@
   </div>
 
   <div class="toasts"><p id="notice" class="toast" role="status" aria-live="polite" hidden></p></div>
+  <template id="participant-form-template">
+    <form class="participant-form">
+      <label class="wide">Nome completo<input name="fullName" minlength="3" maxlength="120" required></label>
+      <label>E-mail (opcional)<input name="email" type="email" maxlength="160"></label>
+      <label>Telefone (opcional)<input name="phone" type="tel" maxlength="25"></label>
+      <label>Lote<select name="lot" required><option value="">Selecione</option><option value="1">1º lote</option><option value="2">2º lote</option><option value="3">3º lote</option></select></label>
+      <label>Categoria<select name="gender" required><option value="">Selecione</option><option value="mulher">Feminino</option><option value="homem">Masculino</option></select></label>
+      <label>Valor (R$)<input name="amount" type="text" inputmode="decimal" maxlength="9" placeholder="Preço do lote"></label>
+      <label>Código de parceiro (opcional)<input name="partnerCode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label class="wide">Pagamento<select name="payment" required><option value="pending">Não pago</option><option value="paid">Pago</option><option value="refunded">Estornado</option></select></label>
+      <label class="wide check-field"><input name="rgAcknowledged" type="checkbox"> Participante ciente da apresentação do RG</label>
+      <label class="wide check-field"><input name="isTest" type="checkbox"> Marcar como teste</label>
+      <p class="wide help">Cadastros de teste ficam fora do financeiro, do estoque e da lista da portaria.</p>
+      <div class="wide form-actions"><button type="submit"><i data-icon="check"></i> Salvar participante</button></div>
+    </form>
+  </template>
   <dialog id="admin-dialog" class="dialog" aria-labelledby="dialog-title"><header class="dialog-header"><h2 id="dialog-title"></h2><button type="button" id="dialog-close" class="icon-button secondary" aria-label="Fechar"><i data-icon="x"></i></button></header><p id="dialog-notice" class="inline-notice error" role="alert" hidden></p><div id="dialog-body" class="dialog-body"></div></dialog>
   <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><form method="dialog" class="stack"><h2 id="confirm-title"></h2><p id="confirm-message" class="help"></p><div class="form-actions"><button type="submit" value="cancel" class="secondary" autofocus>Cancelar</button><button type="submit" value="accept" id="confirm-button">Confirmar</button></div></form></dialog>
 </body>

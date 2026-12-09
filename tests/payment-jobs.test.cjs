@@ -6,7 +6,7 @@ test('payment jobs confirm an issued Pix with sales closed and continue after a 
   const order=(suffix,providerOrderId)=>({
     id:`00000000-0000-4000-8000-00000000000${suffix}`,
     provider_order_id:providerOrderId,price_cents:5500,is_test:false,status:'pending',
-    updated_at:'2026-12-06T15:00:00+00:00'
+    updated_at:'2026-12-06T15:00:00+00:00',payment_provider:'mercado_pago'
   });
   const delayed=order(1,'ORDDELAYED'),paid=order(2,'ORDPAID'),unissued=order(3,null);
   const logs=[],rotated=[],approved=[];
@@ -18,7 +18,8 @@ test('payment jobs confirm an issued Pix with sales closed and continue after a 
       transactions:{payments:[{id:'PAYPAID',amount:'55.00',paid_amount:'55.00',status:'processed',status_detail:'accredited',payment_method:{id:'pix',type:'bank_transfer'}}]}
     };
   }
-  const rows=[delayed,paid,unissued];
+  const manual={...order(4,null),payment_provider:'manual'};
+  const rows=[delayed,paid,unissued,manual];
   const db={async request(resource,{method='GET',body}={}){
     const [table,query]=resource.split('?');
     const params=new URLSearchParams(query);
@@ -26,7 +27,9 @@ test('payment jobs confirm an issued Pix with sales closed and continue after a 
       assert.equal(params.get('status'),'eq.pending');
       assert.equal(params.get('is_test'),'eq.false');
       assert.equal(params.get('order'),'updated_at.asc,id.asc');
-      return params.get('provider_order_id')==='not.is.null'?rows.filter(row=>row.provider_order_id):rows;
+      assert.equal(params.get('payment_provider'),'eq.mercado_pago');
+      return rows.filter(row=>row.payment_provider==='mercado_pago'&&
+        (params.get('provider_order_id')!=='not.is.null'||row.provider_order_id));
     }
     if(table==='orders'){
       const local=rows.find(row=>params.get('id')===`eq.${row.id}`);

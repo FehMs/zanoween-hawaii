@@ -1,6 +1,6 @@
 (() => {
   const ui = window.zanoweenUI;
-  const { $, element, badge, button, empty, icon, progress, currency, dateTime, ticketType, number, dialog } = ui;
+  const { $, element, badge, button, empty, icon, progress, currency, dateTime, ticketType, number, dialog, confirm } = ui;
   const filters = $('payment-filters');
   const statusLabels = {
     paid: ['Confirmado', 'success'], pending: ['Pendente', 'warning-tone'],
@@ -21,24 +21,108 @@
     return badge(...(statusLabels[status] || ['Indisponível', 'neutral']));
   }
 
+  async function refreshPaymentTotals(message) {
+    await admin().refreshAfterSave(message);
+    await Promise.all([window.zanoweenReporting.refreshOverview(), window.zanoweenFinance.load()]);
+  }
+
+  function openParticipant(payment) {
+    const form = $('participant-form-template').content.firstElementChild.cloneNode(true);
+    const fields = form.elements;
+    const id = payment?.id || crypto.randomUUID();
+    if (payment) {
+      fields.fullName.value = payment.full_name;
+      fields.email.value = payment.email || '';
+      fields.phone.value = payment.phone || '';
+      fields.lot.value = payment.ticket_products.lot;
+      fields.gender.value = payment.ticket_products.gender;
+      fields.amount.value = (payment.price_cents / 100).toFixed(2).replace('.', ',');
+      fields.partnerCode.value = payment.partner_code || '';
+      fields.payment.value = payment.status;
+      fields.rgAcknowledged.checked = Boolean(payment.rg_acknowledged_at);
+      fields.isTest.checked = payment.is_test;
+    }
+
+    const submit = form.querySelector('button[type="submit"]');
+    const panel = dialog(payment ? 'Editar participante' : 'Adicionar participante', form);
+    const close = $('dialog-close');
+    const cancel = event => { if (submit.disabled) event.preventDefault(); };
+    panel.addEventListener('cancel', cancel);
+    panel.addEventListener('close', () => panel.removeEventListener('cancel', cancel), { once: true });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const amount = fields.amount.value.trim();
+      if (amount && !/^\d{1,6}(?:[,.]\d{1,2})?$/.test(amount)) {
+        admin().notice('Informe o valor em reais, sem separador de milhar.', true);
+        fields.amount.focus();
+        return;
+      }
+      const [reais, centavos = ''] = amount.split(/[,.]/);
+      const isTest = fields.isTest.checked;
+      const data = {
+        action: 'saveParticipant', id, revision: payment?.updated_at,
+        fullName: fields.fullName.value, email: fields.email.value, phone: fields.phone.value,
+        lot: Number(fields.lot.value), gender: fields.gender.value,
+        priceCents: amount ? Number(reais) * 100 + Number(centavos.padEnd(2, '0')) : null,
+        partnerCode: fields.partnerCode.value, status: fields.payment.value,
+        isTest, rgAcknowledged: fields.rgAcknowledged.checked
+      };
+      return admin().action(submit, async () => {
+        close.disabled = true;
+        form.inert = true;
+        try {
+          await admin().api(data);
+        } finally {
+          close.disabled = false;
+          form.inert = false;
+        }
+        panel.close();
+        filters.reset();
+        filters.elements.record.value = isTest ? 'test' : 'real';
+        await applyFilters();
+        await refreshPaymentTotals(payment ? 'Cadastro atualizado.' : 'Participante adicionado.');
+      });
+    });
+  }
+
   function renderPayments(data) {
     const rows = data.payments.map(payment => {
       const row = element('tr');
       const buyer = element('td', 'table-name', payment.full_name);
       const lot = payment.ticket_products?.lot ? payment.ticket_products.lot + 'º lote' : '—';
       const type = ticketType(payment.ticket_products?.gender);
+      const manual = payment.payment_provider === 'manual';
       const status = element('td');
-      status.append(paymentStatus(payment.status));
+      const labels = element('div', 'payment-badges');
+      labels.append(paymentStatus(payment.status));
+      if (manual) labels.append(badge('Manual'));
+      if (payment.is_test) labels.append(badge('Teste', 'purple-tone'));
+      status.append(labels);
       const action = element('td');
       const detail = button('Detalhes', 'secondary small-button', () => {
         const body = element('div', 'stack');
-        body.append(paymentStatus(payment.status), admin().definitionList([
+        body.append(labels.cloneNode(true), admin().definitionList([
           ['Comprador', payment.full_name], ['E-mail', payment.email || '—'], ['Telefone', payment.phone || '—'],
           ['Ingresso', type], ['Lote', lot], ['Valor do pedido', currency(payment.price_cents)],
           ['Data da compra', dateTime(payment.created_at)], ['Pagamento confirmado em', dateTime(payment.paid_at)],
-          ['Código do parceiro', payment.partner_code || '—']
+          ['Código do parceiro', payment.partner_code || '—'], ['Ciência sobre RG', dateTime(payment.rg_acknowledged_at)]
         ], 'detail-list'));
-        dialog('Detalhes do pagamento', body);
+        if (manual) body.append(button('Editar participante', 'secondary', () => openParticipant(payment), 'edit'));
+        if (payment.payment_provider === 'mercado_pago' && payment.status === 'paid' && !payment.is_test) {
+          const refund = button('Registrar estorno', 'secondary', () => admin().action(refund, async () => {
+            const accepted = await confirm('Registrar estorno',
+              'Após fazer o estorno no Mercado Pago, confirme para atualizar o painel. Com o estorno confirmado, o valor sai da receita e o ingresso é invalidado.',
+              'Conferir estorno');
+            if (!accepted) return;
+            await admin().api({ action: 'syncRefund', id: payment.id });
+            if (panel.open && body.isConnected) panel.close();
+            await loadPayments(paymentsPage);
+            await refreshPaymentTotals('Estorno registrado.');
+          }));
+          body.append(refund);
+        }
+        const panel = dialog('Detalhes do pagamento', body);
       }, 'eye');
       detail.setAttribute('aria-label', 'Detalhes do pagamento de ' + payment.full_name);
       action.append(detail);
@@ -54,10 +138,9 @@
     $('payment-page').textContent = 'Página ' + (data.page + 1) + ' · ' + rows.length + (rows.length === 1 ? ' pedido' : ' pedidos');
     $('payment-prev').disabled = data.page === 0;
     $('payment-next').disabled = !data.hasMore;
-    $('payment-clear').hidden = !['q', 'status', 'lot', 'sort'].some(key => {
-      const value = paymentFilters.get(key);
-      return value && value !== 'newest';
-    });
+    const defaults = { q: '', status: '', lot: '', sort: 'newest', record: 'real' };
+    $('payment-clear').hidden = !Object.entries(defaults).some(([key, value]) =>
+      (paymentFilters.get(key) || value) !== value);
     paymentsPage = data.page;
     paymentsLoaded = true;
   }
@@ -110,6 +193,7 @@
     applyFilters();
   });
   $('payments-refresh').addEventListener('click', () => loadPayments(paymentsPage));
+  $('participant-add').addEventListener('click', () => openParticipant());
   $('payment-prev').addEventListener('click', () => loadPayments(paymentsPage - 1));
   $('payment-next').addEventListener('click', () => loadPayments(paymentsPage + 1));
 
